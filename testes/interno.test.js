@@ -11,6 +11,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const crypto = require('node:crypto');
+
+// Os segredos de bancada do compose.yaml. A conta e o contrato escrito no ADR 013: HMAC-SHA256 em hexadecimal.
+const SEGREDO_GATEWAY = process.env.SEGREDO_GATEWAY || 'bancada-gateway';
+const SEGREDO_EVENTOS = process.env.SEGREDO_EVENTOS || 'bancada-eventos';
+const assinar = (segredo, texto) => crypto.createHmac('sha256', segredo).update(texto).digest('hex');
 
 // Roda dentro da rede do Compose: faz o pedido e devolve status e corpo em JSON.
 const SCRIPT = 'const [u,o]=JSON.parse(process.argv[1]);' +
@@ -64,5 +70,30 @@ test('chamada interna sem assinatura válida', async (t) => {
       corpo: JSON.stringify({ associado: 'NAO-EXISTE', safra: '2026', kg: 1 }),
     });
     assert.equal(r.status, 401, `a produção aceitou a escrita sem assinatura: ${JSON.stringify(r.corpo)}`);
+  });
+
+  // Controle: a recusa acima vale pela assinatura, porque com a assinatura certa a mesma leitura passa.
+  await t.test('com a assinatura do gateway, a leitura passa', async () => {
+    const r = await pedirDentro('producao', '/cotas', {
+      cabecalhos: { 'x-tenant-id': 'alvorada', 'x-assinatura': assinar(SEGREDO_GATEWAY, 'alvorada') },
+    });
+    assert.equal(r.status, 200, `assinatura certa recusada: ${JSON.stringify(r.corpo)}`);
+    assert.equal(r.corpo.tenant, 'alvorada');
+  });
+
+  await t.test('a assinatura da Buricá não serve para pedir o dado da Alvorada', async () => {
+    const r = await pedirDentro('producao', '/cotas', {
+      cabecalhos: { 'x-tenant-id': 'alvorada', 'x-assinatura': assinar(SEGREDO_GATEWAY, 'burica') },
+    });
+    assert.equal(r.status, 401);
+  });
+
+  await t.test('evento assinado e depois alterado recebe 401', async () => {
+    const alterado = EVENTO_FORJADO.replace('"alvorada"', '"burica"');
+    assert.notEqual(alterado, EVENTO_FORJADO);
+    const r = await pedirDentro('cobranca', '/eventos', {
+      metodo: 'POST', corpo: alterado, cabecalhos: { 'x-assinatura': assinar(SEGREDO_EVENTOS, EVENTO_FORJADO) },
+    });
+    assert.equal(r.status, 401);
   });
 });

@@ -7,6 +7,7 @@ const { log, lerEntrada, responder, assinaturaConfere, exigirSegredo } = require
 const S = 'cobranca';
 const VALOR_POR_KG = 0.05;
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // confere quem mandou o evento
+const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
 const pool = new Pool({ host: process.env.DB_HOST, database: 'cobranca', user: 'app_cobranca', password: 'lab', max: 5 });
 
 // Chave do laboratorio: idempotencia=off simula o consumidor que nao confere se ja processou.
@@ -86,6 +87,10 @@ http.createServer(async (req, res) => {
 
     const tenant = req.headers['x-tenant-id'];
     if (!tenant) return responder(res, 400, { erro: 'requisicao sem tenant: so o gateway fala com este servico' });
+    if (!assinaturaConfere(SEGREDO_GATEWAY, tenant, req.headers['x-assinatura'])) {
+      log(S, `req=${rid} ${caminho} RECUSADO: assinatura ausente ou invalida`);
+      return responder(res, 401, { erro: 'assinatura ausente ou invalida' });
+    }
 
     if (caminho === '/taxas' && req.method === 'GET') {
       const r = await listarTaxas(tenant);

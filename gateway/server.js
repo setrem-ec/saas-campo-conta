@@ -6,11 +6,12 @@
 // A porta 8081 e o painel do laboratorio (chaves dos experimentos).
 const http = require('http');
 const crypto = require('crypto');
-const { log, lerUrl, lerEntrada, responder, chamar } = require('../comum/util');
+const { log, lerUrl, lerEntrada, responder, chamar, assinar, exigirSegredo } = require('../comum/util');
 
 const S = 'gateway';
 const PRODUCAO = process.env.PRODUCAO_URL;
 const COBRANCA = process.env.COBRANCA_URL;
+const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // assina o tenant que vai aos servicos
 
 // Autenticacao de bancada: token fixo -> tenant. Num produto real isto e um JWT
 // assinado por um provedor de identidade; o que importa aqui e ONDE o tenant nasce.
@@ -134,7 +135,11 @@ http.createServer(async (req, res) => {
   }
 
   // O cabecalho x-tenant-id que o cliente mandar e DESCARTADO: quem define o tenant e o token.
-  const cabecalhos = { 'x-tenant-id': tenant, 'x-usuario': quem.usuario, 'x-request-id': rid };
+  // A assinatura prova aos servicos que foi o gateway quem escreveu o tenant (ADR 013).
+  const cabecalhos = {
+    'x-tenant-id': tenant, 'x-assinatura': assinar(SEGREDO_GATEWAY, tenant),
+    'x-usuario': quem.usuario, 'x-request-id': rid,
+  };
   try {
     if (caminho === '/eu') return responder(res, 200, quem);
     if (caminho === '/relatorio') {

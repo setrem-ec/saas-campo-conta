@@ -20,7 +20,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/producao/server.js"]
     volumes: ["./producao:/app/producao:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}" }
+    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}" }
     depends_on: { producao-db: { condition: service_healthy } }
     stop_grace_period: 1s
 
@@ -29,7 +29,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/cobranca/server.js"]
     volumes: ["./cobranca:/app/cobranca:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}" }
+    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}" }
     depends_on: { cobranca-db: { condition: service_healthy }, producao: { condition: service_started } }
     stop_grace_period: 1s
 
@@ -44,6 +44,7 @@ services:
     environment:
       PRODUCAO_URL: "http://producao:3000"
       COBRANCA_URL: "http://cobranca:3000"
+      SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}"
       MAX_SIMULTANEAS: "${MAX_SIMULTANEAS:-40}"
       FILA_MAXIMA: "${FILA_MAXIMA:-80}"
       MAX_PESADAS: "${MAX_PESADAS:-8}"
