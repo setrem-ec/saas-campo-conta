@@ -2,11 +2,12 @@
 // Dono do banco producao-db. Ninguem mais le essas tabelas.
 const http = require('http');
 const { Pool } = require('pg');
-const { log, lerEntrada, responder, chamar, dormir } = require('../comum/util');
+const { log, lerEntrada, responder, chamar, dormir, assinar, exigirSegredo } = require('../comum/util');
 const { Cota } = require('./cota');
 
 const S = 'producao';
 const COBRANCA_URL = process.env.COBRANCA_URL;
+const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // assina os eventos que vao a cobranca
 const conexao = { host: process.env.DB_HOST, database: 'producao', user: 'app_producao', password: 'lab' };
 const POOL_MAX = Number(process.env.POOL_MAX || 20);  // conexoes do banco para as requisicoes
 const pool = new Pool({ ...conexao, max: POOL_MAX });  // atende as requisicoes
@@ -100,11 +101,11 @@ async function relay() {
         'SELECT id, tipo, tenant_id, payload FROM outbox WHERE enviado_em IS NULL ORDER BY id LIMIT 10')).rows;
       for (const ev of pendentes) {
         const envios = chaves['relay-duplica'] === 'on' ? 2 : 1; // on = simula o relay que caiu entre enviar e marcar
+        const corpo = { id: Number(ev.id), tipo: ev.tipo, tenant_id: ev.tenant_id, payload: ev.payload };
+        // A assinatura cobre o texto exato que viaja: "chamar" envia JSON.stringify(corpo).
+        const cabecalhos = { 'x-assinatura': assinar(SEGREDO_EVENTOS, JSON.stringify(corpo)) };
         for (let i = 0; i < envios; i++) {
-          const r = await chamar(COBRANCA_URL + '/eventos', {
-            metodo: 'POST', timeoutMs: 2000,
-            corpo: { id: Number(ev.id), tipo: ev.tipo, tenant_id: ev.tenant_id, payload: ev.payload },
-          });
+          const r = await chamar(COBRANCA_URL + '/eventos', { metodo: 'POST', timeoutMs: 2000, cabecalhos, corpo });
           if (r.status >= 300) throw new Error('cobranca respondeu ' + r.status);
         }
         await poolRelay.query('UPDATE outbox SET enviado_em = now() WHERE id = $1', [ev.id]);
