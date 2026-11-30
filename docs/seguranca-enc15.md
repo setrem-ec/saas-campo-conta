@@ -1,8 +1,8 @@
 # Verificação de segurança — CampoConta
 
-Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. O "15" no nome vem da pasta do encontro, como o roteiro pede.
+Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. Atualizado em 29/11/2026 com a correção do achado P2. O "15" no nome vem da pasta do encontro, como o roteiro pede.
 
-**Resumo:** 5 achados corrigidos (S1 a S5), 3 planejados (P1 a P3) e 4 falsos positivos explicados.
+**Resumo:** 6 achados corrigidos (S1 a S5 e P2, este em 29/11/2026), 2 planejados (P1 e P3) e 4 falsos positivos explicados.
 
 ## 1. Acesso por tenant
 
@@ -20,7 +20,8 @@ Execução vermelha do pipeline, com o teste do achado S1 antes do conserto: <ht
 | `GET /taxas` | sim | do token | sim, nas duas camadas | `authz.test.js`, `integracao.test.js` |
 | `GET /relatorio` (composição no gateway) | sim | do token | cada parte vem do serviço dono, já filtrada | `authz.test.js` |
 | Painel do laboratório (porta 8081): `/chaves`, `/fila`, `/limite` | **não** | não tem tenant | não | nenhum: achado **P1** |
-| Rotas internas (`/lab`, `/interno/fila`, `/eventos`), sem porta publicada | **não**: confiam no `x-tenant-id` e no tenant escrito no evento | do chamador | sim, pelo tenant que o chamador disser | nenhum: achado **P2** |
+| `POST /eventos`, e as rotas de tenant chamadas por dentro da rede | sim, desde 29/11: assinatura (ADR 013) | do cabeçalho ou do evento, assinados | sim | `interno.test.js` |
+| Rotas internas `/lab` e `/interno/fila`, sem porta publicada | **não** | não tem tenant | não tem dado de tenant | nenhum: achado **P1** |
 
 As duas linhas com "não" na identidade viraram achado planejado.
 
@@ -39,7 +40,7 @@ O pipeline também varre o histórico inteiro com o TruffleHog a cada push, sem 
 | Achado | Tratamento |
 |---|---|
 | **S5.** `git check-ignore .env` não imprimia nada: sem o `.env` no `.gitignore`, um `.env` com segredo de verdade iria para o commit | **corrigido**, commit `2405398` |
-| Senha `lab` em `compose.yaml`, `producao/init.sql`, `cobranca/init.sql` e nos dois `server.js` | **falso positivo:** senha de bancada, dita no próprio `compose.yaml`; os bancos não publicam porta (ADR 009). Num deploy, vem de variável de ambiente |
+| Senha `lab` em `compose.yaml`, `producao/init.sql`, `cobranca/init.sql` e nos dois `server.js`; segredos `bancada-gateway` e `bancada-eventos` no `compose.yaml` e em `testes/interno.test.js` (29/11) | **falso positivo:** valores de bancada, ditos no próprio `compose.yaml`; os bancos não publicam porta (ADR 009). Num deploy, vêm de variável de ambiente |
 | Tokens `tok-alvorada` e `tok-burica` em `gateway/server.js` e em `ferramentas/` | **falso positivo como segredo:** tokens fixos de bancada, ditos no comentário do gateway. A autenticação real é o achado **P3** |
 | `git grep` de `postgres://` e `mysql://` | nenhuma linha |
 
@@ -70,8 +71,8 @@ O Semgrep (regras `p/default`) e um teste de robustez acharam outros problemas:
 
 | Achado | Prazo e responsável |
 |---|---|
-| **P1.** O painel do laboratório (8081) liga e desliga as defesas sem pedir identidade. Na bancada, só escuta em `127.0.0.1` | Sai do produto antes de qualquer implantação fora da máquina. Revisão na Etapa 4, 10/12/2026. Responsável: o dono do produto |
-| **P2.** Produção e cobrança confiam no `x-tenant-id` e no tenant escrito no evento, venha de quem vier (defeitos C1 e C6 do ADR 010). Hoje só o gateway é alcançável de fora | Assinar o evento e o cabeçalho com um segredo compartilhado, ou rede interna com autenticação entre serviços. ADR novo na Etapa 4, 10/12/2026. Responsável: o dono do produto |
+| **P1.** O painel do laboratório (8081) e as rotas `/lab` e `/interno/fila` mudam ou mostram o estado do laboratório sem pedir identidade. Na bancada, nada disso sai da máquina | Sai do produto antes de qualquer implantação fora da máquina. Fica para depois da disciplina (revisto em 29/11/2026; antes, 10/12). Responsável: o dono do produto |
+| **P2, corrigido em 29/11/2026.** Produção e cobrança confiavam no `x-tenant-id` e no tenant escrito no evento, viesse de quem viesse (defeitos C1 e C6 do ADR 010) | **corrigido** com teste antes: `3559d74` e `224088d` (evento), `0e6b6ef` e `95971e8` (tenant). Assinatura HMAC (ADR 013), com os limites escritos lá |
 | **P3.** A autenticação é um mapa fixo de tokens de bancada, no código do gateway | Trocar por JWT de um provedor de identidade, com expiração. Fica para depois da disciplina, registrado aqui e no comentário do gateway. Responsável: o dono do produto |
 
 ## Ligação com a LGPD
@@ -81,4 +82,4 @@ O art. 46 da LGPD manda o operador adotar medidas técnicas de segurança contra
 - **O conserto do S1:** fecha uma falha de disponibilidade que qualquer pessoa, sem login, explorava com uma linha.
 - **A varredura de segredos e a auditoria de dependências no pipeline:** barram a senha vazada e o pacote comprometido.
 
-O que falta está planejado, com prazo: os achados P1 a P3 e as lacunas de `lgpd.md` (a `outbox` sem política por linha e a exclusão por tenant).
+O que falta está planejado para depois da disciplina ou segue em aberto: os achados P1 e P3 e as lacunas de `lgpd.md` (a `outbox` sem política por linha e a exclusão por tenant).
