@@ -41,4 +41,28 @@ test('chamada interna sem assinatura válida', async (t) => {
     const r = await pedirDentro('cobranca', '/eventos', { metodo: 'POST', corpo: EVENTO_FORJADO });
     assert.equal(r.status, 401, `a cobrança aceitou um evento sem assinatura: ${JSON.stringify(r.corpo)}`);
   });
+
+  // Leituras internas com o tenant escrito no cabeçalho, como o gateway faz, mas sem a assinatura dele.
+  const LEITURAS = [
+    ['producao', '/cotas'],
+    ['producao', '/entregas'],
+    ['producao', '/entregas/1'],
+    ['producao', '/relatorio-pesado'],
+    ['cobranca', '/taxas'],
+  ];
+  for (const [servico, rota] of LEITURAS) {
+    await t.test(`${servico} ${rota} com x-tenant-id e sem assinatura recebe 401`, async () => {
+      const r = await pedirDentro(servico, rota, { cabecalhos: { 'x-tenant-id': 'alvorada' } });
+      assert.equal(r.status, 401, `${servico} entregou dado sem assinatura: ${JSON.stringify(r.corpo)}`);
+    });
+  }
+
+  // O corpo nomeia um associado que não existe: mesmo aceita, a chamada não gravaria nada.
+  await t.test('producao POST /entregas com x-tenant-id e sem assinatura recebe 401', async () => {
+    const r = await pedirDentro('producao', '/entregas', {
+      metodo: 'POST', cabecalhos: { 'x-tenant-id': 'alvorada' },
+      corpo: JSON.stringify({ associado: 'NAO-EXISTE', safra: '2026', kg: 1 }),
+    });
+    assert.equal(r.status, 401, `a produção aceitou a escrita sem assinatura: ${JSON.stringify(r.corpo)}`);
+  });
 });
