@@ -29,7 +29,7 @@ Fora da pirâmide ficam os testes que não conferem regra de negócio: **seguran
 |---|---|---|---|---|
 | Unidade | Cota no limite exato | Até o limite passa; 1 kg a mais é recusado, e a cota não muda | **Existe:** `producao/testes/cota.test.js` | Não: a regra já funciona |
 | Unidade | Cota com peso inválido | Zero, negativo, fração e texto são recusados, e a cota não muda | **Existe:** o mesmo arquivo | Não |
-| Unidade | Regra da taxa | Entra depois do encontro de 19/11 | Falta | Sim |
+| Unidade | Regra da taxa | [em aberto]: a regra a adotar é decisão do dono do produto | Falta | Sim |
 | Integração | Política por linha do banco | Sem o filtro do código, a lista não traz linha de outra cooperativa. **Isolamento** | **Existe:** `testes/integracao.test.js` | Não |
 | Integração | Evento repetido | O mesmo evento, entregue duas vezes, gera uma taxa só. Sem a idempotência, o teste falha (conferido em 13/11/2026) | **Existe:** o mesmo arquivo | Não |
 | Ponta a ponta | Isolamento na leitura de entregas | A Buricá não vê a entrega da Alvorada, pela busca nem pela lista; e o inverso. **Isolamento** | **Existe:** `testes/isolamento.test.js` | Não |
@@ -39,11 +39,11 @@ Fora da pirâmide ficam os testes que não conferem regra de negócio: **seguran
 | Segurança | Token ausente ou inválido | Toda rota do produto responde 401 | **Existe:** `testes/authz.test.js` (24/11) | Não: o gateway já recusava |
 | Segurança | Cabeçalho de tenant forjado | Um `x-tenant-id` do cliente não troca o tenant em `/eu`, `/cotas` e `/relatorio`. **Isolamento** | **Existe:** o mesmo arquivo | Não |
 | Segurança | Segredos e dependências | Nenhum segredo no histórico (TruffleHog), nenhuma vulnerabilidade alta (`npm audit`) | **Existe:** dois passos do pipeline, antes dos testes (24/11) | Não se aplica |
-| Segurança | Evento forjado (defeito C1) | A cobrança recusa evento que não veio da produção | Falta | **Sim:** o teste falha hoje |
+| Segurança | Chamada interna sem assinatura (defeitos C1 e C6) | Evento forjado ou alterado, e `x-tenant-id` sem assinatura, recebem 401 | **Existe:** `testes/interno.test.js` (29/11) | **Sim:** `3559d74` e `0e6b6ef` (red), `224088d` e `95971e8` (green) |
 | Robustez | Endereço malformado (defeito C2, achado S1) | O gateway responde 400 e continua no ar | **Existe:** `testes/robustez.test.js` | **Sim:** `ac2762e` (red, pipeline vermelho) e `c72b2ad` (green) |
 | Carga | k6 em `/cotas` e em `/relatorio-pesado` | O p95 e a taxa de erro contra o limiar | À mão: capacidade em 12/11 (`evidencias/capacidade-2026-11-12.md`), metas do SLO em 24/11 (`carga-enc14.md`) | Não se aplica |
 
-Os defeitos C1 e C2 estão em `adr/010-defeitos-conhecidos-nao-corrigidos-agora.md`.
+Os defeitos C1, C2 e C6 estão em `adr/010-defeitos-conhecidos-nao-corrigidos-agora.md`.
 
 ## Onde entra o isolamento
 
@@ -55,7 +55,7 @@ Os dois são necessários. Em 12/11/2026, com o filtro do código removido, o te
 
 TDD é escrever o teste antes do código, vê-lo falhar e só então fazê-lo passar. Só serve para o que ainda não existe ou está quebrado.
 
-- **É TDD:** a regra da taxa, que não existe; e os defeitos C1 e C2, em que o teste nasce vermelho. O C2 já foi assim, em 24/11: veja os commits `red:` e `green:` no histórico.
+- **É TDD:** a regra da taxa, que não existe; e os defeitos C1, C2 e C6, em que o teste nasceu vermelho. Veja os commits `red:` e `green:` no histórico.
 - **Não é TDD:** os testes da cota, do isolamento e do evento repetido. Nascem passando, porque o código já funciona, e servem para travar o comportamento.
 
 Teste que nunca falhou não provou que consegue falhar. O de isolamento provou à parte, numa branch que quebra o isolamento.

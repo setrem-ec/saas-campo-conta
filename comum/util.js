@@ -1,5 +1,7 @@
 // Utilitarios compartilhados pelos tres servicos: log, leitura de requisicao,
-// resposta JSON e chamada HTTP com TIMEOUT (nenhuma chamada entre servicos sai sem limite).
+// resposta JSON, chamada HTTP com TIMEOUT (nenhuma chamada entre servicos sai sem limite)
+// e assinatura das chamadas internas (ADR 013).
+const crypto = require('crypto');
 
 function log(servico, msg) {
   const hora = new Date().toISOString().slice(11, 23);
@@ -15,9 +17,10 @@ function lerUrl(req) {
 
 // Aceita parametros na URL (?kg=400) ou corpo JSON. A URL existe para o curl do
 // PowerShell, que estraga aspas de JSON. Endereco malformado: caminho null.
+// "bruto" e o corpo como chegou: e sobre ele que se confere a assinatura de um evento.
 async function lerEntrada(req) {
   const url = lerUrl(req);
-  if (!url) return { caminho: null, dados: {} };
+  if (!url) return { caminho: null, dados: {}, bruto: '' };
   const dados = Object.fromEntries(url.searchParams);
   let corpo = '';
   for await (const pedaco of req) corpo += pedaco;
@@ -29,7 +32,7 @@ async function lerEntrada(req) {
         if (chave !== '__proto__') dados[chave] = valor;
     } catch { /* corpo nao-JSON (ou JSON que nao e objeto): ignora */ }
   }
-  return { caminho: url.pathname, dados };
+  return { caminho: url.pathname, dados, bruto: corpo };
 }
 
 function responder(res, status, objeto) {
@@ -50,6 +53,24 @@ async function chamar(url, { metodo = 'GET', cabecalhos = {}, corpo, timeoutMs =
   return { status: resposta.status, corpo: json };
 }
 
+// Assinatura HMAC-SHA256 de uma chamada interna (ADR 013). O segredo nao viaja: quem recebe
+// refaz a conta com a sua copia e compara. Comparacao em tempo constante.
+function assinar(segredo, texto) {
+  return crypto.createHmac('sha256', segredo).update(texto).digest('hex');
+}
+
+function assinaturaConfere(segredo, texto, assinatura) {
+  const esperada = Buffer.from(assinar(segredo, texto));
+  const recebida = Buffer.from(String(assinatura || ''));
+  return recebida.length === esperada.length && crypto.timingSafeEqual(recebida, esperada);
+}
+
+// Segredo que falta derruba o servico na partida: melhor nao subir do que aceitar qualquer um.
+function exigirSegredo(nome) {
+  if (!process.env[nome]) throw new Error(`falta a variavel de ambiente ${nome} (ADR 013)`);
+  return process.env[nome];
+}
+
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
-module.exports = { log, lerUrl, lerEntrada, responder, chamar, dormir };
+module.exports = { log, lerUrl, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, exigirSegredo };

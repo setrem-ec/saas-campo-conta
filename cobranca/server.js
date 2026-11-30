@@ -2,10 +2,12 @@
 // Nao le o banco da producao. Fica sabendo das entregas por EVENTO.
 const http = require('http');
 const { Pool } = require('pg');
-const { log, lerEntrada, responder } = require('../comum/util');
+const { log, lerEntrada, responder, assinaturaConfere, exigirSegredo } = require('../comum/util');
 
 const S = 'cobranca';
 const VALOR_POR_KG = 0.05;
+const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // confere quem mandou o evento
+const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
 const pool = new Pool({ host: process.env.DB_HOST, database: 'cobranca', user: 'app_cobranca', password: 'lab', max: 5 });
 
 // Chave do laboratorio: idempotencia=off simula o consumidor que nao confere se ja processou.
@@ -55,7 +57,7 @@ async function listarTaxas(tenant) {
 }
 
 http.createServer(async (req, res) => {
-  const { caminho, dados } = await lerEntrada(req);
+  const { caminho, dados, bruto } = await lerEntrada(req);
   if (caminho === null) return responder(res, 400, { erro: 'endereco invalido' });
   const rid = req.headers['x-request-id'] || '-';
   try {
@@ -69,15 +71,26 @@ http.createServer(async (req, res) => {
     }
 
     if (caminho === '/eventos' && req.method === 'POST') {
-      const r = await processarEvento(dados);
+      // So a producao tem o segredo: sem a assinatura do corpo, nada e gravado (ADR 013).
+      if (!assinaturaConfere(SEGREDO_EVENTOS, bruto, req.headers['x-assinatura'])) {
+        log(S, 'evento RECUSADO: assinatura ausente ou invalida');
+        return responder(res, 401, { erro: 'assinatura ausente ou invalida' });
+      }
+      // O evento sai do corpo assinado, nunca dos parametros do endereco.
+      const evento = JSON.parse(bruto);
+      const r = await processarEvento(evento);
       log(S, r.duplicado
-        ? `evento ${dados.id} (tenant=${dados.tenant_id}) JA PROCESSADO - ignorado`
-        : `evento ${dados.id} (tenant=${dados.tenant_id}) -> taxa de R$ ${r.valor} gerada`);
+        ? `evento ${evento.id} (tenant=${evento.tenant_id}) JA PROCESSADO - ignorado`
+        : `evento ${evento.id} (tenant=${evento.tenant_id}) -> taxa de R$ ${r.valor} gerada`);
       return responder(res, 200, r);
     }
 
     const tenant = req.headers['x-tenant-id'];
     if (!tenant) return responder(res, 400, { erro: 'requisicao sem tenant: so o gateway fala com este servico' });
+    if (!assinaturaConfere(SEGREDO_GATEWAY, tenant, req.headers['x-assinatura'])) {
+      log(S, `req=${rid} ${caminho} RECUSADO: assinatura ausente ou invalida`);
+      return responder(res, 401, { erro: 'assinatura ausente ou invalida' });
+    }
 
     if (caminho === '/taxas' && req.method === 'GET') {
       const r = await listarTaxas(tenant);

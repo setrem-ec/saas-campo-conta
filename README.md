@@ -65,13 +65,13 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg); ignora evento repetido | `cobranca/server.js` |
 | **bancos** | Tabelas, trava de isolamento por tenant e dados de exemplo | `producao/init.sql`, `cobranca/init.sql` |
 
-São cerca de 650 linhas, com comentários e SQL: dá para ler tudo em uma hora.
+São cerca de 700 linhas, com comentários e SQL: dá para ler tudo em uma hora.
 
 ## Termos que você vai ver aqui
 
 - **Gateway:** o único serviço visível de fora. Descobre quem chama e repassa o pedido ao serviço certo.
 - **Token (`Bearer`):** a credencial do cabeçalho `Authorization`. Aqui é um texto fixo; num produto real, um JWT assinado por um serviço de login.
-- **`x-tenant-id`:** o cabeçalho com que o gateway diz aos serviços de qual tenant é o pedido. Se o cliente o mandar, o gateway descarta: quem define o tenant é o token.
+- **`x-tenant-id`:** o cabeçalho com que o gateway diz aos serviços de qual tenant é o pedido. Se o cliente o mandar, o gateway descarta: quem define o tenant é o token. O gateway assina o cabeçalho, e os serviços recusam o que vier sem assinatura (ADR 013).
 - **RLS (Row-Level Security):** regra **dentro do banco** que só devolve as linhas do tenant da vez, mesmo que o código peça todas.
 - **Evento, outbox e relay:** ao gravar uma entrega, a produção anota um aviso (o evento) na tabela `outbox`. Um laço, o relay, lê a tabela e entrega cada aviso à cobrança. É a fila do caso SafraLog, feita com uma tabela em vez de um broker de mensagens.
 
@@ -132,8 +132,14 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Login de verdade.** O token é fixo.
 - **Broker de mensagens.** A fila é a tabela `outbox`, porque há um produtor e um consumidor. Quando trocar por um broker é decisão de arquitetura (`aula/enc11/o-que-e-microsservico.md`); operar um broker gerenciado é assunto de Cloud Computing.
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
-- **A suíte completa.** Faltam a regra da taxa, o contrato do evento e o evento forjado (`docs/plano-de-testes.md`).
+- **A suíte completa.** Faltam a regra da taxa e o contrato do evento (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
+
+Para ver a recusa sem rodar a suíte, com o sistema no ar (três respostas `401`):
+
+```powershell
+docker compose run --rm ferramentas node forjar.js
+```
 
 ## Demo com as duas cooperativas
 
@@ -149,7 +155,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** cinco arquivos, um por pergunta. O esperado é `pass 33`, em cerca de 12 segundos.
+**Com o sistema no ar:** seis arquivos, um por pergunta. O esperado é `pass 44`, em cerca de 17 segundos.
 
 | Arquivo | Confere que |
 |---|---|
@@ -158,6 +164,7 @@ node --test "producao/testes/*.test.js"
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
 | robustez | o endereço malformado recebe 400, e o gateway continua no ar |
+| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
