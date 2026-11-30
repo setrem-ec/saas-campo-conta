@@ -13,6 +13,8 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 
+const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
+
 // Os segredos de bancada do compose.yaml. A conta e o contrato escrito no ADR 013: HMAC-SHA256 em hexadecimal.
 const SEGREDO_GATEWAY = process.env.SEGREDO_GATEWAY || 'bancada-gateway';
 const SEGREDO_EVENTOS = process.env.SEGREDO_EVENTOS || 'bancada-eventos';
@@ -46,6 +48,14 @@ test('chamada interna sem assinatura válida', async (t) => {
   await t.test('evento forjado, sem assinatura, recebe 401 e não vira taxa', async () => {
     const r = await pedirDentro('cobranca', '/eventos', { metodo: 'POST', corpo: EVENTO_FORJADO });
     assert.equal(r.status, 401, `a cobrança aceitou um evento sem assinatura: ${JSON.stringify(r.corpo)}`);
+
+    // E nada foi gravado: pela porta do gateway, a Alvorada não tem taxa da entrega inventada.
+    const taxas = await fetch(GATEWAY + '/taxas', {
+      headers: { authorization: 'Bearer tok-alvorada' }, signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(taxas.status, 200);
+    const inventadas = (await taxas.json()).taxas.filter(taxa => taxa.entrega_id === 987654);
+    assert.equal(inventadas.length, 0, `o evento recusado virou taxa: ${JSON.stringify(inventadas)}`);
   });
 
   // Leituras internas com o tenant escrito no cabeçalho, como o gateway faz, mas sem a assinatura dele.
