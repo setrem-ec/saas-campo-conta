@@ -155,7 +155,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** seis arquivos, um por pergunta. O esperado é `pass 44`, em cerca de 17 segundos.
+**Com o sistema no ar:** seis arquivos, um por pergunta. O esperado é `pass 49`, em cerca de 17 segundos.
 
 | Arquivo | Confere que |
 |---|---|
@@ -163,7 +163,7 @@ node --test "producao/testes/*.test.js"
 | integração | cada defesa segura sozinha: a política do banco sem o filtro do código; a cobrança com o mesmo evento duas vezes |
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
-| robustez | o endereço malformado recebe 400, e o gateway continua no ar |
+| robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
 | interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013) |
 
 ```powershell
@@ -198,7 +198,7 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | `port is already allocated`, `Ports are not available` ou `Only one usage of each socket address` | Outro programa usa a 8080 ou a 8081 | Em `compose.yaml`, trocar `127.0.0.1:8080:8080` por `127.0.0.1:9080:8080` (só o número do meio), rodar `docker compose up -d` e usar 9080 em todos os comandos, inclusive os de `aula/enc11/experimentos.md`. Para a 8081, o mesmo com `127.0.0.1:9081:8081` |
 | `curl: (2) no URL specified` | `$A` ou `$B` não existe neste terminal (terminal novo começa sem elas) | Colar de novo as linhas `$A = ...` e `$B = ...` do início de `aula/enc11/experimentos.md` ou do `docs/demo.md` |
 | `{"erro":"token ausente ou invalido"}` | Faltou o cabeçalho, ou o token está errado | Copiar o comando inteiro; os tokens não têm acento |
-| Conexão recusada (`Failed to connect` ou `Connection refused`) | O gateway parou (`docker compose ps` não mostra o `gateway`). Até 24/11/2026, um endereço com duas barras no fim, como `http://localhost:8080//`, derrubava o gateway; hoje recebe 400 (`docs/seguranca-enc15.md`, achado S1) | `docker compose up -d gateway` e repetir |
+| Conexão recusada (`Failed to connect` ou `Connection refused`) | O gateway parou (`docker compose ps` não mostra o `gateway`). Até 24/11/2026, um endereço com duas barras no fim, como `http://localhost:8080//`, derrubava o gateway; hoje recebe 400 (`docs/seguranca-enc15.md`, achado S1). Até a correção de 03/12/2026, o token `constructor` também derrubava; hoje recebe 401 (achado S6) | `docker compose up -d gateway` e repetir |
 | `{"erro":"servico indisponivel"}` | Um serviço caiu | `docker compose ps` e `docker compose up -d` |
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |
 | Mudei um `init.sql` e nada mudou | O SQL só roda quando o banco é criado | `docker compose down -v` e subir de novo |

@@ -1,8 +1,8 @@
 # Verificação de segurança — CampoConta
 
-Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. Atualizado em 29/11/2026 com a correção do achado P2. O "15" no nome vem da pasta do encontro, como o roteiro pede.
+Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. Atualizado em 29/11/2026 com a correção do achado P2 e em 03/12/2026 com o S6. O "15" no nome vem da pasta do encontro, como o roteiro pede.
 
-**Resumo:** 6 achados corrigidos (S1 a S5 e P2, este em 29/11/2026), 2 planejados (P1 e P3) e 4 falsos positivos explicados.
+**Resumo:** 7 achados corrigidos (S1 a S5; P2, em 29/11/2026; S6, em 03/12/2026), 2 planejados (P1 e P3) e 4 falsos positivos explicados.
 
 ## 1. Acesso por tenant
 
@@ -64,6 +64,7 @@ O Semgrep (regras `p/default`) e um teste de robustez acharam outros problemas:
 | Achado | Tratamento |
 |---|---|
 | **S1.** Um pedido para `//`, **sem token**, derrubava o gateway: o `new URL` lançava fora do `try`, e nada subia o processo de volta. Uma linha de `curl` tirava o produto do ar para todas as cooperativas | **corrigido** com teste antes: `ac2762e` (red, pipeline vermelho) e `c72b2ad` (green). `lerUrl` responde 400 nos três serviços |
+| **S6** (03/12/2026, achado na leitura do código). Um pedido com `Authorization: Bearer constructor`, **sem token válido**, derrubava o gateway. Todo objeto do JavaScript já nasce com esse nome, e a busca `TOKENS[token]` o achava. O tenant saía vazio, e a assinatura do ADR 013 lançava fora do `try`. O defeito S1 voltou por outro caminho, em 29/11, junto com a correção do P2 | **corrigido** com teste antes: `c62ebcf` (red, [pipeline vermelho](https://github.com/setrem-ec/saas-campo-conta/actions/runs/47152904488)) e `97c0743` (green). `Object.hasOwn` só aceita o token escrito no mapa |
 | **S3.** `lerEntrada` copiava o corpo JSON com `Object.assign`: um corpo `{"__proto__": {...}}` trocava o protótipo do objeto de entrada (Semgrep: `insecure-object-assign`) | **corrigido**, commit `f5eb325`: cópia campo a campo, sem `__proto__` |
 | `http.createServer` sem TLS, em 7 lugares: os três serviços, o painel e três em `aula/enc10/` (Semgrep: `using-http-server`) | **falso positivo aqui:** o produto só escuta em `127.0.0.1` (ADR 009), e, num deploy, o TLS termina no balanceador do provedor. `aula/enc10/` é material de aula, fora do produto |
 
