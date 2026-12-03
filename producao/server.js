@@ -133,7 +133,7 @@ http.createServer(async (req, res) => {
     if (caminho === '/lab' && req.method === 'GET') return responder(res, 200, chaves);
     if (caminho.startsWith('/lab/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');
-      if (!(nome in chaves) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'chave ou valor invalido' });
+      if (!Object.hasOwn(chaves, nome) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'chave ou valor invalido' });
       chaves[nome] = valor;
       log(S, `CHAVE ${nome} = ${valor}`);
       return responder(res, 200, chaves);

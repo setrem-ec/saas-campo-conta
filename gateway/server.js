@@ -91,7 +91,8 @@ function devolverVaga(tenant, faixa) {
 
 function identificar(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  return TOKENS[token];
+  // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
+  return Object.hasOwn(TOKENS, token) ? TOKENS[token] : undefined;
 }
 
 // Relatorio "producao x cobranca": nao existe JOIN entre dois bancos. O gateway chama
@@ -204,7 +205,7 @@ http.createServer(async (req, res) => {
     }
     if (caminho.startsWith('/chaves/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');
-      if (!(nome in DONO) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'use /chaves/<nome>/<on|off>', chaves: Object.keys(DONO) });
+      if (!Object.hasOwn(DONO, nome) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'use /chaves/<nome>/<on|off>', chaves: Object.keys(DONO) });
       if (DONO[nome] === null) { chaves[nome] = valor; log(S, `CHAVE ${nome} = ${valor}`); return responder(res, 200, { [nome]: valor }); }
       const r = await chamar(`${DONO[nome]}/lab/${nome}/${valor}`, { metodo: 'POST' });
       return responder(res, r.status, { [nome]: r.corpo[nome] });
