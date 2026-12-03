@@ -18,6 +18,7 @@ function assinar({ sub, tenant }, segredo, validadeS) {
 // Devolve os claims, ou null. A assinatura vem primeiro: nada do token e lido antes dela.
 function verificar(token, segredo) {
   const [cabecalho, corpo, recebida] = token.split('.');
+  if (!recebida) return null;  // menos de tres partes, ou sem assinatura
   const esperada = Buffer.from(assinatura(cabecalho + '.' + corpo, segredo));
   const obtida = Buffer.from(recebida);
   // timingSafeEqual: compara sem vazar, pelo tempo, quantos caracteres bateram.
@@ -26,7 +27,7 @@ function verificar(token, segredo) {
     const { alg } = JSON.parse(Buffer.from(cabecalho, 'base64url'));
     const claims = JSON.parse(Buffer.from(corpo, 'base64url'));
     const agora = Math.floor(Date.now() / 1000);
-    const valido = alg === 'HS256' && claims.iss === EMISSOR && claims.exp > agora
+    const valido = alg === 'HS256' && claims.iss === EMISSOR && typeof claims.exp === 'number' && claims.exp > agora
       && typeof claims.tenant === 'string' && typeof claims.sub === 'string';
     return valido ? claims : null;
   } catch { return null; }  // parte que nao e JSON, ou e null

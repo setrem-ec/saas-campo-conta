@@ -54,6 +54,7 @@ class Coluna {
   mostrarLogado() {
     this.conteudo.replaceChildren(document.getElementById('tpl-logado').content.cloneNode(true));
     const c = lerClaims(this.token);
+    this.tenant = c.tenant;  // vazamento se mede pelo token, nao pela coluna: ana pode entrar na coluna da Burica
     const dl = this.conteudo.querySelector('.claims');
     const linhas = [['sub', c.sub], ['tenant', c.tenant], ['iss', c.iss],
       ['exp', new Date(c.exp * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })]];
@@ -94,12 +95,12 @@ class Coluna {
     caixa.replaceChildren(...cotas.map(q => {
       const pct = Math.min(100, Math.round(q.entregue_kg / q.limite_kg * 100));
       const barra = el('div', { class: 'barra' }, el('span', { style: `width:${pct}%` }));
-      const outro = q.tenant_id !== this.secao.dataset.tenant ? ' vazou' : '';
+      const outro = q.tenant_id !== this.tenant ? ' vazou' : '';
       return el('div', { class: `cota${outro}` }, el('strong', {}, q.associado),
         el('span', {}, `${kg(q.entregue_kg)} de ${kg(q.limite_kg)}`), barra);
     }));
     const atual = sel.value;
-    sel.replaceChildren(...cotas.filter(q => q.tenant_id === this.secao.dataset.tenant)
+    sel.replaceChildren(...cotas.filter(q => q.tenant_id === this.tenant)
       .map(q => el('option', { value: q.associado }, q.associado)));
     if (atual) sel.value = atual;
   }
@@ -109,7 +110,7 @@ class Coluna {
     if (!t) return;
     t.replaceChildren(el('tr', {}, el('th', {}, 'nº'), el('th', {}, 'associado'), el('th', {}, 'kg'), el('th', {}, 'tenant')),
       ...lista.slice(-8).reverse().map(e => {
-        const outro = e.tenant_id !== this.secao.dataset.tenant;
+        const outro = e.tenant_id !== this.tenant;
         return el('tr', outro ? { class: 'vazou' } : {}, el('td', {}, String(e.id)), el('td', {}, e.associado),
           el('td', {}, kg(e.kg)), el('td', {}, e.tenant_id));
       }));

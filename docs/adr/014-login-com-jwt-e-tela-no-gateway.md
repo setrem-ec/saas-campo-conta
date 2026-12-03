@@ -28,6 +28,7 @@ O gateway troca usuário e senha por um JWT assinado por ele, com o tenant dentr
 - **Melhora:** o isolamento se vê lado a lado: cada coluna faz o próprio login e só mostra o que é dela.
 - **Melhora:** existe um token com prazo e tenant dentro. O teste `testes/login.test.js` confere que token alterado, vencido ou sem assinatura recebe 401.
 - **Piora:** o P3 **continua aberto**. As senhas estão em texto no código, não há troca de senha, limite de tentativas nem cancelamento de token antes do prazo.
+- **Piora:** `POST /login` lê até 1.000 bytes de quem não tem token. Um corpo enviado devagar prende a conexão até o Node desistir, em 5 minutos.
 - **Piora:** os tokens fixos continuam sendo um atalho sem prazo.
 - **Piora:** a tela consulta o gateway a cada 2 segundos, por coluna, e ocupa uma vaga do limite da cooperativa (ADR 012). Feche a tela antes de rodar a suíte.
 - **Piora:** a tela não tem teste automático. Foi conferida no navegador em 03/12/2026.
