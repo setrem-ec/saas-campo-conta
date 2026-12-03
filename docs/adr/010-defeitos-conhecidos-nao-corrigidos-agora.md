@@ -58,4 +58,8 @@ O texto acima é a foto de 15/10 e fica como foi escrito. O que mudou desde ent�
 
 - **C1 e C6 corrigidos**, com o teste antes do código: `3559d74` (red) e `224088d` (green) para o evento; `0e6b6ef` (red) e `95971e8` (green) para o tenant. A decisão é o ADR 013 (`013-chamada-interna-assinada.md`). O teste está em `testes/interno.test.js`.
 
-**Histórico:** 29/11/2026: nasceu a seção "Situação em 29/11/2026" (C1 e C6 corrigidos). 24/11/2026: nasceu a seção "Situação em 24/11/2026" (C2 corrigido). 12/11/2026: nasceu a seção "Situação em 12/11/2026"; o texto do C13 passou a dizer que o código aceita também o corpo em JSON. 12/11/2026: o ADR 012 mudou o limite do gateway. O C4 deixa de valer para duas cooperativas (8 + 8 relatórios é menor que 20 conexões) e volta com a terceira; o C10 continua como está. O texto das duas linhas não mudou.
+## Situação em 03/12/2026
+
+- **C17 corrigido**, com o teste antes do código: `c62ebcf` (red) e `97c0743` (green). A mesma raiz derrubava o gateway pelo token (`../seguranca-enc15.md`, achado S6). O teste está em `testes/robustez.test.js`.
+
+**Histórico:** 03/12/2026: nasceu a seção "Situação em 03/12/2026" (C17 corrigido). 29/11/2026: nasceu a seção "Situação em 29/11/2026" (C1 e C6 corrigidos). 24/11/2026: nasceu a seção "Situação em 24/11/2026" (C2 corrigido). 12/11/2026: nasceu a seção "Situação em 12/11/2026"; o texto do C13 passou a dizer que o código aceita também o corpo em JSON. 12/11/2026: o ADR 012 mudou o limite do gateway. O C4 deixa de valer para duas cooperativas (8 + 8 relatórios é menor que 20 conexões) e volta com a terceira; o C10 continua como está. O texto das duas linhas não mudou.

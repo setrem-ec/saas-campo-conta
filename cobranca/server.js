@@ -57,14 +57,15 @@ async function listarTaxas(tenant) {
 }
 
 http.createServer(async (req, res) => {
-  const { caminho, dados, bruto } = await lerEntrada(req);
+  // Corpo cortado no meio lanca: vira endereco invalido, em vez de derrubar o processo (achado S7).
+  const { caminho, dados, bruto } = await lerEntrada(req).catch(() => ({ caminho: null }));
   if (caminho === null) return responder(res, 400, { erro: 'endereco invalido' });
   const rid = req.headers['x-request-id'] || '-';
   try {
     if (caminho === '/lab' && req.method === 'GET') return responder(res, 200, chaves);
     if (caminho.startsWith('/lab/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');
-      if (!(nome in chaves) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'chave ou valor invalido' });
+      if (!Object.hasOwn(chaves, nome) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'chave ou valor invalido' });
       chaves[nome] = valor;
       log(S, `CHAVE ${nome} = ${valor}`);
       return responder(res, 200, chaves);

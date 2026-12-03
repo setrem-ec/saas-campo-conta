@@ -38,6 +38,17 @@ async function pedirDentro(servico, caminho, { metodo = 'GET', cabecalhos = {}, 
   return JSON.parse(saida);
 }
 
+// Promete 50 bytes de corpo, manda 3 e fecha a conexão no meio. Não há resposta a ler.
+const SCRIPT_CORTE = "const r=require('http').request({host:process.argv[1],port:3000,method:'POST',path:'/lab'," +
+  "headers:{'content-length':50}});r.on('error',()=>{});r.write('abc');setTimeout(()=>r.destroy(),200)";
+
+function cortarCorpoDentro(servico) {
+  const comando = process.env[servico.toUpperCase() + '_URL']
+    ? ['node', ['-e', SCRIPT_CORTE, servico]]
+    : ['docker', ['compose', 'exec', '-T', 'gateway', 'node', '-e', SCRIPT_CORTE, servico]];
+  execFileSync(...comando, { timeout: 20000 });
+}
+
 // Evento que a produção nunca gravou: número e entrega que não existem.
 const EVENTO_FORJADO = JSON.stringify({
   id: 987654321, tipo: 'EntregaRegistrada', tenant_id: 'alvorada',
@@ -106,4 +117,19 @@ test('chamada interna sem assinatura válida', async (t) => {
     });
     assert.equal(r.status, 401);
   });
+});
+
+// Robustez por dentro da rede. Estes pedidos não têm assinatura, e não podem derrubar o serviço.
+test('entrada hostil por dentro da rede não derruba o serviço', async (t) => {
+  for (const servico of ['producao', 'cobranca']) {
+    await t.test(`${servico}: corpo cortado no meio, e o serviço continua no ar (S7)`, async () => {
+      cortarCorpoDentro(servico);
+      await new Promise(pronto => setTimeout(pronto, 500));
+      assert.equal((await pedirDentro(servico, '/lab')).status, 200);
+    });
+
+    await t.test(`${servico}: a chave "constructor" recebe 400 (C17)`, async () => {
+      assert.equal((await pedirDentro(servico, '/lab/constructor/on', { metodo: 'POST' })).status, 400);
+    });
+  }
 });
