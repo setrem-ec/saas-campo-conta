@@ -67,7 +67,7 @@ function assinaturaConfere(segredo, texto, assinatura) {
 
 // Segredo que falta derruba o servico na partida: melhor nao subir do que aceitar qualquer um.
 function exigirSegredo(nome) {
-  if (!process.env[nome]) throw new Error(`falta a variavel de ambiente ${nome} (ADR 013)`);
+  if (!process.env[nome]) throw new Error(`falta a variavel de ambiente ${nome} (veja o compose.yaml)`);
   return process.env[nome];
 }
 
