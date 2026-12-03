@@ -124,7 +124,8 @@ async function relay() {
 }
 
 http.createServer(async (req, res) => {
-  const { caminho, dados } = await lerEntrada(req);
+  // Corpo cortado no meio lanca: vira endereco invalido, em vez de derrubar o processo (achado S7).
+  const { caminho, dados } = await lerEntrada(req).catch(() => ({ caminho: null }));
   if (caminho === null) return responder(res, 400, { erro: 'endereco invalido' });
   const tenant = req.headers['x-tenant-id'];
   const rid = req.headers['x-request-id'] || '-';

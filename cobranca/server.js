@@ -57,7 +57,8 @@ async function listarTaxas(tenant) {
 }
 
 http.createServer(async (req, res) => {
-  const { caminho, dados, bruto } = await lerEntrada(req);
+  // Corpo cortado no meio lanca: vira endereco invalido, em vez de derrubar o processo (achado S7).
+  const { caminho, dados, bruto } = await lerEntrada(req).catch(() => ({ caminho: null }));
   if (caminho === null) return responder(res, 400, { erro: 'endereco invalido' });
   const rid = req.headers['x-request-id'] || '-';
   try {
