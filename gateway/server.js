@@ -1,23 +1,43 @@
-// GATEWAY: a unica porta do produto (8080). Faz quatro coisas, nesta ordem:
-//   1. descobre QUEM esta chamando (token -> tenant)
+// GATEWAY: a unica porta do produto (8080). Serve a tela (/) e o login (/login, ADR 014).
+// Para todo o resto, faz quatro coisas, nesta ordem:
+//   1. descobre QUEM esta chamando (JWT ou token de bancada -> tenant)
 //   2. aplica o limite POR TENANT, em duas faixas (o excedente espera numa fila, com teto)
 //   3. encaminha ao servico dono da rota, com o tenant num cabecalho
 //   4. compoe o relatorio que precisa de dois servicos
 // A porta 8081 e o painel do laboratorio (chaves dos experimentos).
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { log, lerUrl, lerEntrada, responder, chamar, assinar, exigirSegredo } = require('../comum/util');
+const jwt = require('./jwt');
 
 const S = 'gateway';
 const PRODUCAO = process.env.PRODUCAO_URL;
 const COBRANCA = process.env.COBRANCA_URL;
 const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // assina o tenant que vai aos servicos
+const JWT_SEGREDO = exigirSegredo('JWT_SEGREDO');          // assina o token de quem fez login
+const JWT_VALIDADE_S = 3600;
 
-// Autenticacao de bancada: token fixo -> tenant. Num produto real isto e um JWT
-// assinado por um provedor de identidade; o que importa aqui e ONDE o tenant nasce.
+// Login (ADR 014): usuario e senha -> JWT com o tenant dentro. Usuarios de bancada, com a
+// senha em texto: num produto real, isto e um provedor de identidade (achado P3).
+// O que importa aqui e ONDE o tenant nasce: no gateway.
+const USUARIOS = {
+  ana:  { senha: 'lab', tenant: 'alvorada' },
+  beto: { senha: 'lab', tenant: 'burica' },
+};
+
+// Tokens fixos de bancada: continuam valendo para os comandos dos experimentos e da demo.
 const TOKENS = {
   'tok-alvorada': { tenant: 'alvorada', usuario: 'ana' },
   'tok-burica':   { tenant: 'burica',   usuario: 'beto' },
+};
+
+// A tela abre sem token; os dados que ela mostra, nao. So estes tres arquivos sao servidos.
+const ESTATICOS = {
+  '/':           ['index.html', 'text/html; charset=utf-8'],
+  '/app.js':     ['app.js', 'text/javascript; charset=utf-8'],
+  '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
 };
 
 // Rota -> servico dono. E a "descoberta de servico" na forma mais simples:
@@ -91,8 +111,36 @@ function devolverVaga(tenant, faixa) {
 
 function identificar(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (token.split('.').length === 3) {
+    const claims = jwt.verificar(token, JWT_SEGREDO);
+    return claims ? { tenant: claims.tenant, usuario: claims.sub } : undefined;
+  }
   // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
   return Object.hasOwn(TOKENS, token) ? TOKENS[token] : undefined;
+}
+
+// A senha so vale no corpo: endereco fica em historico e em log. Por isso o login le o corpo
+// bruto, e nao "dados", que mistura os parametros do endereco.
+async function login(req, res) {
+  // Rota aberta a quem nao tem token: corpo sem tamanho declarado, ou grande, nem e lido.
+  if (!(Number(req.headers['content-length']) <= 1000)) return responder(res, 413, { erro: 'corpo ausente ou grande demais' });
+  let pedido = null;
+  try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* corpo invalido ou cortado: 401 abaixo */ }
+  const { usuario, senha } = pedido || {};
+  const confere = typeof usuario === 'string' && typeof senha === 'string'
+    && Object.hasOwn(USUARIOS, usuario) && USUARIOS[usuario].senha === senha;
+  if (!confere) return responder(res, 401, { erro: 'usuario ou senha invalidos' });
+  const { tenant } = USUARIOS[usuario];
+  log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
+  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
+}
+
+function servirTela(res, [arquivo, tipo]) {
+  fs.readFile(path.join(__dirname, 'public', arquivo), (erro, conteudo) => {
+    if (erro) return responder(res, 404, { erro: 'tela nao encontrada' });
+    res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-store' });
+    res.end(conteudo);
+  });
 }
 
 // Relatorio "producao x cobranca": nao existe JOIN entre dois bancos. O gateway chama
@@ -118,10 +166,14 @@ http.createServer(async (req, res) => {
   const caminho = url.pathname;
   if (caminho === '/saude') return responder(res, 200, { gateway: 'ok' });
 
+  if (req.method === 'GET' && Object.hasOwn(ESTATICOS, caminho)) return servirTela(res, ESTATICOS[caminho]);
+  if (req.method === 'POST' && caminho === '/login') return login(req, res);
+
   const quem = identificar(req);
   if (!quem) return responder(res, 401, { erro: 'token ausente ou invalido' });
   const { tenant } = quem;
   const rid = crypto.randomBytes(3).toString('hex');
+  res.setHeader('x-request-id', rid);  // o mesmo req= dos logs; a tela mostra
 
   const faixa = faixaDe(caminho);
   const vaga = await pedirVaga(tenant, faixa, res);

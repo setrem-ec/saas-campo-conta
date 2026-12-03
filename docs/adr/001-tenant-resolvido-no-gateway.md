@@ -20,3 +20,5 @@ O gateway troca o token do cabeçalho `Authorization` pelo tenant e monta do zer
 - **Melhora:** um lugar só decide quem é quem; os serviços de domínio não sabem o que é token. O experimento 2 mostra a Buricá mandando `x-tenant-id: alvorada` e recebendo só o próprio dado.
 - **Piora:** os serviços confiam no `x-tenant-id` sem verificar quem o mandou; a garantia vem da rede (só o gateway é alcançável de fora), não do código. Registrado como defeito C6 no ADR 010.
 - **Piora:** o token é fixo, de bancada. Num produto real ele seria um token assinado por um serviço de login; a regra "o tenant nasce no gateway" continua valendo.
+
+**Histórico:** 03/12/2026: o ADR 014 acrescentou o login com JWT; os tokens fixos continuam, e a decisão deste ADR é a mesma.
