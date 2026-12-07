@@ -4,13 +4,13 @@
 
 > **Isto não é o seu PI.** É o exemplo público do CampoConta, material de aula. Use o **formato**: o que cada teste prova, de que tipo é e se já existe. Os testes do seu produto são seus.
 
-**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline). Vale para o tronco deste repositório.
+**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline) **e em 06/12/2026** (regra da taxa e contrato do evento). Vale para o tronco deste repositório.
 
 ## O retrato de hoje, sem enfeite
 
-- **A pirâmide tem os três andares, e ainda é fina.** Unidade: 9 testes da cota. Integração: 2 testes, cada um com uma defesa desligada de propósito. Ponta a ponta: o isolamento e a fila do gateway.
+- **A pirâmide tem os três andares, e ainda é fina.** Unidade: 9 testes da cota, 11 da taxa e 9 do contrato do evento. Integração: 2 testes, cada um com uma defesa desligada de propósito. Ponta a ponta: o isolamento e a fila do gateway.
 - **Os testes de integração entram pelo gateway.** Desligam uma defesa pelas chaves de laboratório, em vez de subir um serviço sozinho. Dizem qual defesa segurou, não em que linha está o defeito.
-- **Pela rubrica da Etapa 3:** o teste de isolamento e a suíte no pipeline estão no nível Satisfatório ("automatizado, cobre o cenário principal"; "unidade + integração a cada push"). O nível acima pede teste de contrato, que não existe.
+- **Pela rubrica da Etapa 3:** o teste de isolamento e a suíte no pipeline estão no nível Satisfatório ("automatizado, cobre o cenário principal"; "unidade + integração a cada push"). O nível acima pede teste de contrato: o do evento `EntregaRegistrada` existe desde 06/12/2026.
 
 ## Os tipos de teste, em uma linha cada
 
@@ -29,13 +29,13 @@ Fora da pirâmide ficam os testes que não conferem regra de negócio: **seguran
 |---|---|---|---|---|
 | Unidade | Cota no limite exato | Até o limite passa; 1 kg a mais é recusado, e a cota não muda | **Existe:** `producao/testes/cota.test.js` | Não: a regra já funciona |
 | Unidade | Cota com peso inválido | Zero, negativo, fração e texto são recusados, e a cota não muda | **Existe:** o mesmo arquivo | Não |
-| Unidade | Regra da taxa | [em aberto]: a regra a adotar é decisão do dono do produto | Falta | Sim |
+| Unidade | Regra da taxa | R$ 0,05 por kg, sem mínimo (decisão do dono do produto, 03/12/2026): 1 kg paga 5 centavos, a conta é exata em centavos inteiros (defeito C12) e peso inválido não vira taxa | **Existe:** `cobranca/testes/taxa.test.js` (06/12). O teste de integração do evento repetido confere também o valor de 1 kg | **Sim:** `5f6bd59` (red) e `fc64b74` (green) |
 | Integração | Política por linha do banco | Sem o filtro do código, a lista não traz linha de outra cooperativa. **Isolamento** | **Existe:** `testes/integracao.test.js` | Não |
 | Integração | Evento repetido | O mesmo evento, entregue duas vezes, gera uma taxa só. Sem a idempotência, o teste falha (conferido em 13/11/2026) | **Existe:** o mesmo arquivo | Não |
 | Ponta a ponta | Isolamento na leitura de entregas | A Buricá não vê a entrega da Alvorada, pela busca nem pela lista; e o inverso. **Isolamento** | **Existe:** `testes/isolamento.test.js` | Não |
 | Ponta a ponta | Fila do gateway | O pedido acima do limite espera e é atendido; com a fila cheia, recebe 429 com `Retry-After`; a fila cheia de uma cooperativa não segura a outra | **Existe:** `testes/fila.test.js`. Enche só a faixa pesada | Não |
 | Ponta a ponta | Entrega vira taxa | A entrega registrada aparece como taxa em poucos segundos | Falta | Não |
-| Contrato | Evento `EntregaRegistrada` | Tem os campos que a cobrança usa; um campo renomeado quebra o teste | Falta | Não |
+| Contrato | Evento `EntregaRegistrada` | Tem os campos que a cobrança usa; um campo renomeado quebra o teste; sem um deles, a cobrança recusa o evento e diz qual falta | **Existe:** `cobranca/testes/contrato-evento.test.js` (06/12). Com `kg` renomeado para `peso` na produção, ficou vermelho (conferido à mão em 06/12/2026) | **Sim:** `0f89416` (red) e `d1c05c4` (green) |
 | Segurança | Token ausente ou inválido | Toda rota do produto responde 401 | **Existe:** `testes/authz.test.js` (24/11) | Não: o gateway já recusava |
 | Segurança | Cabeçalho de tenant forjado | Um `x-tenant-id` do cliente não troca o tenant em `/eu`, `/cotas` e `/relatorio`. **Isolamento** | **Existe:** o mesmo arquivo | Não |
 | Segurança | Segredos e dependências | Nenhum segredo no histórico (TruffleHog), nenhuma vulnerabilidade alta (`npm audit`) | **Existe:** dois passos do pipeline, antes dos testes (24/11) | Não se aplica |
@@ -57,7 +57,7 @@ Os dois são necessários. Em 12/11/2026, com o filtro do código removido, o te
 
 TDD é escrever o teste antes do código, vê-lo falhar e só então fazê-lo passar. Só serve para o que ainda não existe ou está quebrado.
 
-- **É TDD:** a regra da taxa, que não existe; e os defeitos C1, C2, C6 e C17 e os achados S6 e S7, em que o teste nasceu vermelho. Veja os commits `red:` e `green:` no histórico.
+- **É TDD:** a regra da taxa e o contrato do evento, cujo teste nasceu antes do código (06/12/2026); e os defeitos C1, C2, C6 e C17 e os achados S6 e S7, em que o teste nasceu vermelho. Veja os commits `red:` e `green:` no histórico.
 - **Não é TDD:** os testes da cota, do isolamento e do evento repetido. Nascem passando, porque o código já funciona, e servem para travar o comportamento.
 
 Teste que nunca falhou não provou que consegue falhar. O de isolamento provou à parte, numa branch que quebra o isolamento.

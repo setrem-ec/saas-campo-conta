@@ -62,4 +62,8 @@ O texto acima é a foto de 15/10 e fica como foi escrito. O que mudou desde ent�
 
 - **C17 corrigido**, com o teste antes do código: `c62ebcf` (red) e `97c0743` (green). A mesma raiz derrubava o gateway pelo token (`../seguranca-enc15.md`, achado S6). O teste está em `testes/robustez.test.js`.
 
-**Histórico:** 03/12/2026: nasceu a seção "Situação em 03/12/2026" (C17 corrigido). 29/11/2026: nasceu a seção "Situação em 29/11/2026" (C1 e C6 corrigidos). 24/11/2026: nasceu a seção "Situação em 24/11/2026" (C2 corrigido). 12/11/2026: nasceu a seção "Situação em 12/11/2026"; o texto do C13 passou a dizer que o código aceita também o corpo em JSON. 12/11/2026: o ADR 012 mudou o limite do gateway. O C4 deixa de valer para duas cooperativas (8 + 8 relatórios é menor que 20 conexões) e volta com a terceira; o C10 continua como está. O texto das duas linhas não mudou.
+## Situação em 06/12/2026
+
+- **C12 corrigido**, com o teste antes do código: `5f6bd59` (red) e `fc64b74` (green). A regra é a do dono do produto, de 03/12/2026: R$ 0,05 por kg, sem mínimo. A conta e a soma do total são feitas em centavos inteiros (`cobranca/taxa.js`); só a resposta vira reais. O teste está em `cobranca/testes/taxa.test.js`. Não ganhou ADR próprio: o formato da resposta e o banco não mudaram.
+
+**Histórico:** 06/12/2026: nasceu a seção "Situação em 06/12/2026" (C12 corrigido). 03/12/2026: nasceu a seção "Situação em 03/12/2026" (C17 corrigido). 29/11/2026: nasceu a seção "Situação em 29/11/2026" (C1 e C6 corrigidos). 24/11/2026: nasceu a seção "Situação em 24/11/2026" (C2 corrigido). 12/11/2026: nasceu a seção "Situação em 12/11/2026"; o texto do C13 passou a dizer que o código aceita também o corpo em JSON. 12/11/2026: o ADR 012 mudou o limite do gateway. O C4 deixa de valer para duas cooperativas (8 + 8 relatórios é menor que 20 conexões) e volta com a terceira; o C10 continua como está. O texto das duas linhas não mudou.

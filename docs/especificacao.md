@@ -91,6 +91,8 @@ Toda rota, exceto `/saude`, exige token: sem token válido, responde 401. Toda r
 | `payload.entrega_id` | A entrega que originou o evento |
 | `payload.associado`, `payload.safra`, `payload.kg` | O que a cobrança precisa para calcular e registrar a taxa |
 
+Desde 06/12/2026, o teste de contrato (`cobranca/testes/contrato-evento.test.js`) confere esses campos, menos `payload.safra`: ele viaja no evento, mas a cobrança não o grava. Sem um dos outros, a cobrança recusa o evento e diz qual campo falta.
+
 ## Decisões de teste
 
 Desde 12/11/2026 há **um teste automatizado**, o de isolamento entre tenants (`testes/isolamento.test.js`), que roda a cada push (ADR 011). O resto continua conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. Esse teste exercita o sistema pela porta do gateway e observa só o que quem chama enxerga; não abre o banco nem conhece a outbox. O que falta testar está em `plano-de-testes.md`.

@@ -36,7 +36,7 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | `compose.yaml`, `Dockerfile` | O ambiente que sobe tudo |
 | `ferramentas/` | Scripts do laboratório, fora do produto |
 | `aula/` | Material dos encontros, fora do produto |
-| `testes/` | A suíte com o sistema no ar. Os testes de unidade ficam em `producao/testes/` |
+| `testes/` | A suíte com o sistema no ar. Os testes de unidade ficam em `producao/testes/` e `cobranca/testes/` |
 | `.github/workflows/` | O pipeline: roda a suíte a cada push, numa máquina limpa; as execuções ficam na aba **Actions** |
 | `docs/` | Visão, C4, mapa de contextos, ADRs, LGPD, SLO, carga, segurança, custo, demo e uso de IA: o exemplo das quatro Etapas. Comece por `docs/README.md` |
 
@@ -61,8 +61,8 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | Peça | O que faz | Arquivo para ler |
 |---|---|---|
 | **gateway** | Porta única: troca o token pelo tenant, limita os pedidos por tenant, encaminha e monta o relatório que junta dois serviços | `gateway/server.js` |
-| **producao** (core) | Registra a entrega contra a cota; grava entrega e evento na mesma transação | `producao/server.js`, `producao/cota.js` |
-| **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg); ignora evento repetido | `cobranca/server.js` |
+| **producao** (core) | Registra a entrega contra a cota; grava entrega e evento na mesma transação | `producao/server.js`, `producao/cota.js`, `producao/evento.js` |
+| **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg, sem mínimo, com a conta em centavos); ignora evento repetido | `cobranca/server.js`, `cobranca/taxa.js`, `cobranca/evento.js` |
 | **bancos** | Tabelas, trava de isolamento por tenant e dados de exemplo | `producao/init.sql`, `cobranca/init.sql` |
 
 São cerca de 700 linhas, com comentários e SQL: dá para ler tudo em uma hora.
@@ -132,7 +132,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Login de verdade.** O token é fixo.
 - **Broker de mensagens.** A fila é a tabela `outbox`, porque há um produtor e um consumidor. Quando trocar por um broker é decisão de arquitetura (`aula/enc11/o-que-e-microsservico.md`); operar um broker gerenciado é assunto de Cloud Computing.
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
-- **A suíte completa.** Faltam a regra da taxa e o contrato do evento (`docs/plano-de-testes.md`).
+- **A suíte completa.** Falta, por exemplo, o teste de ponta a ponta de uma entrega que vira taxa (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
 
 Para ver a recusa sem rodar a suíte, com o sistema no ar (três respostas `401`):
@@ -149,10 +149,10 @@ O roteiro da demo da Etapa 4 é o `docs/demo.md`: onze comandos, do sistema zera
 
 A suíte tem dois andares.
 
-**Unidade:** a regra da cota, sem banco e sem rede. Não precisa do sistema no ar e leva 1 segundo. O esperado é `pass 9`.
+**Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede. Não precisa do sistema no ar e leva 1 segundo. O esperado é `pass 29`.
 
 ```powershell
-node --test "producao/testes/*.test.js"
+node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
 **Com o sistema no ar:** seis arquivos, um por pergunta. O esperado é `pass 54`, em cerca de 21 segundos.
