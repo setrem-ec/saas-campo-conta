@@ -2,6 +2,7 @@
 #   8080 = o produto (tudo passa pelo gateway)
 #   8081 = painel do laboratorio (chaves dos experimentos; nao faz parte do produto)
 # Senhas "lab" e segredos "bancada-*" sao de bancada: nada aqui sai da sua maquina.
+# O painel 8081 pede o segredo de operador: curl.exe -u operador:bancada-operador http://localhost:8081/chaves
 services:
   producao-db:
     image: postgres:16-alpine
@@ -20,7 +21,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/producao/server.js"]
     volumes: ["./producao:/app/producao:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}" }
+    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:-bancada-operador}" }
     depends_on: { producao-db: { condition: service_healthy } }
     stop_grace_period: 1s
 
@@ -29,7 +30,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/cobranca/server.js"]
     volumes: ["./cobranca:/app/cobranca:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}" }
+    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:-bancada-eventos}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:-bancada-operador}" }
     depends_on: { cobranca-db: { condition: service_healthy }, producao: { condition: service_started } }
     stop_grace_period: 1s
 
@@ -51,6 +52,8 @@ services:
       FILA_PESADAS: "${FILA_PESADAS:-64}"
       ROTAS_PESADAS: "${ROTAS_PESADAS:-/relatorio-pesado}"
       ESPERA_MAXIMA_MS: "${ESPERA_MAXIMA_MS:-5000}"
+      # Segredo de operador do painel 8081 e das rotas /lab: curl.exe -u operador:bancada-operador
+      SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:-bancada-operador}"
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
     depends_on: [producao, cobranca]
     stop_grace_period: 1s

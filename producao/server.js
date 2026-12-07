@@ -2,7 +2,7 @@
 // Dono do banco producao-db. Ninguem mais le essas tabelas.
 const http = require('http');
 const { Pool } = require('pg');
-const { log, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, exigirSegredo } = require('../comum/util');
+const { log, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, operadorConfere, exigirSegredo } = require('../comum/util');
 const { Cota } = require('./cota');
 const { payloadEntregaRegistrada, corpoDoEvento } = require('./evento');
 
@@ -10,6 +10,7 @@ const S = 'producao';
 const COBRANCA_URL = process.env.COBRANCA_URL;
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // assina os eventos que vao a cobranca
 const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
+const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');  // rotas /lab, so o painel do laboratorio
 const conexao = { host: process.env.DB_HOST, database: 'producao', user: 'app_producao', password: 'lab' };
 const POOL_MAX = Number(process.env.POOL_MAX || 20);  // conexoes do banco para as requisicoes
 const pool = new Pool({ ...conexao, max: POOL_MAX });  // atende as requisicoes
@@ -132,6 +133,7 @@ http.createServer(async (req, res) => {
   const rid = req.headers['x-request-id'] || '-';
   try {
     // Rotas internas (painel do laboratorio); nao passam pelo gateway do produto.
+    if (/^\/lab(\/|$)/.test(caminho) && !operadorConfere(req, res, SEGREDO_OPERADOR)) return;
     if (caminho === '/lab' && req.method === 'GET') return responder(res, 200, chaves);
     if (caminho.startsWith('/lab/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');

@@ -6,7 +6,7 @@
 // A porta 8081 e o painel do laboratorio (chaves dos experimentos).
 const http = require('http');
 const crypto = require('crypto');
-const { log, lerUrl, lerEntrada, responder, chamar, assinar, exigirSegredo } = require('../comum/util');
+const { log, lerUrl, lerEntrada, responder, chamar, assinar, operadorConfere, exigirSegredo } = require('../comum/util');
 
 const S = 'gateway';
 const PRODUCAO = process.env.PRODUCAO_URL;
@@ -167,15 +167,20 @@ http.createServer(async (req, res) => {
 }).listen(8080, () => log(S, 'produto na porta 8080'));
 
 // ---------------- Painel do laboratorio (8081) ----------------
+// Pede o segredo de operador (achado P1): curl.exe -u operador:<segredo>. O navegador pede a senha.
 // GET  /chaves               -> estado de todas as chaves
 // POST /chaves/<nome>/<on|off>
 // GET  /fila                 -> eventos da outbox ainda nao entregues
 // GET  /limite               -> limite por tenant e por faixa: configuracao, pedidos em andamento e na fila
 const DONO = { 'limite-tenant': null, 'filtro-app': PRODUCAO, 'relay-duplica': PRODUCAO, 'idempotencia': COBRANCA };
+const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');
+// O painel repassa o segredo as rotas /lab da producao e da cobranca, que tambem o pedem.
+const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + SEGREDO_OPERADOR).toString('base64') };
 
 http.createServer(async (req, res) => {
   const url = lerUrl(req);
   if (!url) return responder(res, 400, { erro: 'endereco invalido' });
+  if (!operadorConfere(req, res, SEGREDO_OPERADOR)) return;
   const caminho = url.pathname;
   try {
     if (caminho === '/fila') {
@@ -199,7 +204,7 @@ http.createServer(async (req, res) => {
     if (caminho === '/chaves' && req.method === 'GET') {
       const estado = { ...chaves };
       for (const [nome, url] of [['producao', PRODUCAO], ['cobranca', COBRANCA]]) {
-        try { Object.assign(estado, (await chamar(url + '/lab')).corpo); } catch { estado[nome] = 'FORA DO AR'; }
+        try { Object.assign(estado, (await chamar(url + '/lab', { cabecalhos: OPERADOR })).corpo); } catch { estado[nome] = 'FORA DO AR'; }
       }
       return responder(res, 200, estado);
     }
@@ -207,7 +212,7 @@ http.createServer(async (req, res) => {
       const [, , nome, valor] = caminho.split('/');
       if (!Object.hasOwn(DONO, nome) || !['on', 'off'].includes(valor)) return responder(res, 400, { erro: 'use /chaves/<nome>/<on|off>', chaves: Object.keys(DONO) });
       if (DONO[nome] === null) { chaves[nome] = valor; log(S, `CHAVE ${nome} = ${valor}`); return responder(res, 200, { [nome]: valor }); }
-      const r = await chamar(`${DONO[nome]}/lab/${nome}/${valor}`, { metodo: 'POST' });
+      const r = await chamar(`${DONO[nome]}/lab/${nome}/${valor}`, { metodo: 'POST', cabecalhos: OPERADOR });
       return responder(res, r.status, { [nome]: r.corpo[nome] });
     }
     responder(res, 404, { erro: 'painel: use /chaves, /fila ou /limite' });

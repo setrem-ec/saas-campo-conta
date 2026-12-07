@@ -2,13 +2,14 @@
 // Nao le o banco da producao. Fica sabendo das entregas por EVENTO.
 const http = require('http');
 const { Pool } = require('pg');
-const { log, lerEntrada, responder, assinaturaConfere, exigirSegredo } = require('../comum/util');
+const { log, lerEntrada, responder, assinaturaConfere, operadorConfere, exigirSegredo } = require('../comum/util');
 const { taxaEmCentavos, emReais } = require('./taxa');
 const { lerEntregaRegistrada } = require('./evento');
 
 const S = 'cobranca';
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // confere quem mandou o evento
 const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
+const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');  // rotas /lab, so o painel do laboratorio
 const pool = new Pool({ host: process.env.DB_HOST, database: 'cobranca', user: 'app_cobranca', password: 'lab', max: 5 });
 
 // Chave do laboratorio: idempotencia=off simula o consumidor que nao confere se ja processou.
@@ -67,6 +68,7 @@ http.createServer(async (req, res) => {
   if (caminho === null) return responder(res, 400, { erro: 'endereco invalido' });
   const rid = req.headers['x-request-id'] || '-';
   try {
+    if (/^\/lab(\/|$)/.test(caminho) && !operadorConfere(req, res, SEGREDO_OPERADOR)) return;
     if (caminho === '/lab' && req.method === 'GET') return responder(res, 200, chaves);
     if (caminho.startsWith('/lab/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');
