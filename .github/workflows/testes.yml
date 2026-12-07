@@ -32,8 +32,8 @@ jobs:
       # o "node --test" termina em sucesso quando não acha nenhum arquivo.
       - name: Confere que há testes para rodar
         run: ls producao/testes/*.test.js cobranca/testes/*.test.js testes/*.test.js
-      # A base da pirâmide primeiro: as regras sozinhas (a cota e a taxa), sem banco e sem rede.
-      # Termina em 1 segundo.
+      # A base da pirâmide primeiro: as regras sozinhas (a cota, a taxa e o contrato do evento),
+      # sem banco e sem rede. Termina em 1 segundo.
       # Se a regra quebrou, o pipeline para aqui, antes de gastar tempo subindo o produto.
       - name: Testes de unidade
         run: node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"

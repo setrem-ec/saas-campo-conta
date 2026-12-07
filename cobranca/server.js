@@ -3,8 +3,8 @@
 const http = require('http');
 const { Pool } = require('pg');
 const { log, lerEntrada, responder, assinaturaConfere, exigirSegredo } = require('../comum/util');
-
 const { taxaEmCentavos, emReais } = require('./taxa');
+const { lerEntregaRegistrada } = require('./evento');
 
 const S = 'cobranca';
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // confere quem mandou o evento
@@ -32,18 +32,19 @@ async function comTenant(tenant, trabalho) {
 
 // Consumidor do evento EntregaRegistrada. O tenant vem DENTRO do evento: na fila
 // nao existe requisicao do usuario nem token - o evento precisa carregar de quem ele e.
+// Evento fora do contrato (cobranca/evento.js) lanca antes de abrir a transacao.
 async function processarEvento(evento) {
-  const { id, tenant_id: tenant, payload } = evento;
+  const { id, tenant, entrega_id, associado, kg } = lerEntregaRegistrada(evento);
   return comTenant(tenant, async c => {
     if (chaves.idempotencia === 'on') {
       const novo = await c.query(
         'INSERT INTO evento_processado (evento_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING evento_id', [id]);
       if (novo.rowCount === 0) return { duplicado: true }; // ja vi este evento: confirmo e nao cobro de novo
     }
-    const valor = emReais(taxaEmCentavos(payload.kg));  // a regra mora em taxa.js
+    const valor = emReais(taxaEmCentavos(kg));  // a regra mora em taxa.js
     await c.query(
       'INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) VALUES ($1, $2, $3, $4, $5)',
-      [tenant, payload.entrega_id, payload.associado, payload.kg, valor]);
+      [tenant, entrega_id, associado, kg, valor]);
     return { duplicado: false, valor };
   });
 }

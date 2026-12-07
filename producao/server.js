@@ -4,6 +4,7 @@ const http = require('http');
 const { Pool } = require('pg');
 const { log, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, exigirSegredo } = require('../comum/util');
 const { Cota } = require('./cota');
+const { payloadEntregaRegistrada, corpoDoEvento } = require('./evento');
 
 const S = 'producao';
 const COBRANCA_URL = process.env.COBRANCA_URL;
@@ -78,7 +79,7 @@ async function registrarEntrega(tenant, { associado, safra, kg }) {
       [tenant, associado, safra, kg])).rows[0];
     const evento = (await c.query(
       "INSERT INTO outbox (tipo, tenant_id, payload) VALUES ('EntregaRegistrada', $1, $2) RETURNING id",
-      [tenant, { entrega_id: entrega.id, associado, safra, kg }])).rows[0];
+      [tenant, payloadEntregaRegistrada({ entrega_id: entrega.id, associado, safra, kg })])).rows[0];
     return { entrega_id: entrega.id, evento_id: Number(evento.id), entregue_kg: cota.entregueKg, limite_kg: cota.limiteKg };
   });
 }
@@ -102,7 +103,7 @@ async function relay() {
         'SELECT id, tipo, tenant_id, payload FROM outbox WHERE enviado_em IS NULL ORDER BY id LIMIT 10')).rows;
       for (const ev of pendentes) {
         const envios = chaves['relay-duplica'] === 'on' ? 2 : 1; // on = simula o relay que caiu entre enviar e marcar
-        const corpo = { id: Number(ev.id), tipo: ev.tipo, tenant_id: ev.tenant_id, payload: ev.payload };
+        const corpo = corpoDoEvento(ev);  // o formato do evento e contrato: producao/evento.js
         // A assinatura cobre o texto exato que viaja: "chamar" envia JSON.stringify(corpo).
         const cabecalhos = { 'x-assinatura': assinar(SEGREDO_EVENTOS, JSON.stringify(corpo)) };
         for (let i = 0; i < envios; i++) {
