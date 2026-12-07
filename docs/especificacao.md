@@ -72,7 +72,7 @@ Toda rota, exceto `/saude`, `POST /login` e os três arquivos da tela (`/`, `/ap
 | Rota | Resposta de sucesso | Erros próprios |
 |---|---|---|
 | `GET /saude` | o gateway está no ar; não pede token | — |
-| `POST /login` | troca usuário e senha, no corpo em JSON, por um JWT de 1 hora | 401 usuário ou senha inválidos · 413 corpo ausente ou grande demais |
+| `POST /login` | troca usuário e senha, no corpo em JSON, por um JWT de 1 hora | 401 usuário ou senha inválidos, também para corpo vazio ou que não é JSON · 413 corpo sem tamanho declarado ou com mais de 1.000 bytes |
 | `GET /eu` | tenant e usuário do token | — |
 | `GET /cotas` | cotas do tenant | — |
 | `GET /entregas` | entregas do tenant | — |
