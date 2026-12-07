@@ -34,7 +34,7 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 |---|---|
 | `gateway/`, `producao/`, `cobranca/`, `comum/` | O produto: um diretório por serviço e o código comum aos três |
 | `compose.yaml`, `Dockerfile` | O ambiente que sobe tudo |
-| `ferramentas/` | Scripts do laboratório, fora do produto |
+| `ferramentas/` | Scripts do laboratório, fora do produto, e o comando de operador que exclui os dados de uma cooperativa (`docs/lgpd.md`) |
 | `aula/` | Material dos encontros, fora do produto |
 | `testes/` | A suíte com o sistema no ar. Os testes de unidade ficam em `producao/testes/` e `cobranca/testes/` |
 | `.github/workflows/` | O pipeline: roda a suíte a cada push, numa máquina limpa; as execuções ficam na aba **Actions** |
@@ -157,7 +157,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** seis arquivos, um por pergunta. O esperado é `pass 54`, em cerca de 21 segundos.
+**Com o sistema no ar:** nove arquivos, um por pergunta. O esperado é `pass 82`, em cerca de 35 segundos.
 
 | Arquivo | Confere que |
 |---|---|
@@ -166,7 +166,10 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
-| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), e um corpo cortado não derruba o serviço |
+| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço |
+| painel | o painel do laboratório recusa quem não manda o segredo de operador |
+| outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
+| exclusão | o comando de operador recusa antes de 30 dias e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -180,7 +183,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Cada execução registra quatro entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
+Cada execução registra cinco entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
 A decisão do pipeline está em `docs/adr/011-a-suite-roda-a-cada-push.md`; o que tem teste e o que falta, em `docs/plano-de-testes.md`.
 

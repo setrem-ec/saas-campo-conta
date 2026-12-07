@@ -4,11 +4,11 @@
 
 > **Isto não é o seu PI.** É o exemplo público do CampoConta, material de aula. Use o **formato**: o que cada teste prova, de que tipo é e se já existe. Os testes do seu produto são seus.
 
-**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline) **e em 06/12/2026** (regra da taxa e contrato do evento). Vale para o tronco deste repositório.
+**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline) **em 06/12/2026** (regra da taxa e contrato do evento) **e em 07/12/2026** (painel com segredo de operador, outbox com política por linha e exclusão por cooperativa). Vale para o tronco deste repositório.
 
 ## O retrato de hoje, sem enfeite
 
-- **A pirâmide tem os três andares, e ainda é fina.** Unidade: 9 testes da cota, 11 da taxa e 9 do contrato do evento. Integração: 2 testes, cada um com uma defesa desligada de propósito. Ponta a ponta: o isolamento e a fila do gateway.
+- **A pirâmide tem os três andares, e ainda é fina.** Unidade: 9 testes da cota, 11 da taxa e 9 do contrato do evento. Integração: 2 testes com uma defesa desligada de propósito, o da política por linha da outbox e o da exclusão por cooperativa. Ponta a ponta: o isolamento e a fila do gateway.
 - **Os testes de integração entram pelo gateway.** Desligam uma defesa pelas chaves de laboratório, em vez de subir um serviço sozinho. Dizem qual defesa segurou, não em que linha está o defeito.
 - **Pela rubrica da Etapa 3:** o teste de isolamento e a suíte no pipeline estão no nível Satisfatório ("automatizado, cobre o cenário principal"; "unidade + integração a cada push"). O nível acima pede teste de contrato: o do evento `EntregaRegistrada` existe desde 06/12/2026.
 
@@ -32,6 +32,7 @@ Fora da pirâmide ficam os testes que não conferem regra de negócio: **seguran
 | Unidade | Regra da taxa | R$ 0,05 por kg, sem mínimo (decisão do dono do produto, 03/12/2026): 1 kg paga 5 centavos, a conta é exata em centavos inteiros (defeito C12) e peso inválido não vira taxa | **Existe:** `cobranca/testes/taxa.test.js` (06/12). O teste de integração do evento repetido confere também o valor de 1 kg | **Sim:** `5f6bd59` (red) e `fc64b74` (green) |
 | Integração | Política por linha do banco | Sem o filtro do código, a lista não traz linha de outra cooperativa. **Isolamento** | **Existe:** `testes/integracao.test.js` | Não |
 | Integração | Política por linha da outbox (defeito C7, ADR 015) | A produção, com a cooperativa da vez, não vê o evento da outra, e sem cooperativa não vê nenhum; o relay, com papel próprio, lê todos, e a entrega vira taxa. **Isolamento** | **Existe:** `testes/outbox.test.js` (07/12) | **Sim:** `1c1d846` (red) e `49d2b81` (green) |
+| Integração | Exclusão por cooperativa (`lgpd.md`) | Antes de 30 dias do encerramento, ou sem o nome confirmado, o comando de operador recusa e nada é apagado; com os dois, apaga cotas, entregas, eventos e taxas da cooperativa nos dois bancos, e as outras ficam intactas | **Existe:** `testes/exclusao.test.js` (07/12), com uma cooperativa só de teste | **Sim:** `4e25ca3` (red) e `2058839` (green) |
 | Integração | Evento repetido | O mesmo evento, entregue duas vezes, gera uma taxa só. Sem a idempotência, o teste falha (conferido em 13/11/2026) | **Existe:** o mesmo arquivo | Não |
 | Ponta a ponta | Isolamento na leitura de entregas | A Buricá não vê a entrega da Alvorada, pela busca nem pela lista; e o inverso. **Isolamento** | **Existe:** `testes/isolamento.test.js` | Não |
 | Ponta a ponta | Fila do gateway | O pedido acima do limite espera e é atendido; com a fila cheia, recebe 429 com `Retry-After`; a fila cheia de uma cooperativa não segura a outra | **Existe:** `testes/fila.test.js`. Enche só a faixa pesada | Não |

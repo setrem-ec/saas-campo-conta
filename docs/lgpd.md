@@ -25,9 +25,29 @@ O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para 
 - Bancos e serviços fora do alcance de fora; só o gateway publica porta, e só na própria máquina (ADR 009).
 - Produção e cobrança recusam o tenant e o evento que não vierem assinados (ADR 013, desde 29/11/2026).
 - A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026).
+- Exclusão dos dados da cooperativa que encerrou o contrato, por comando de operador (seção abaixo, desde 07/12/2026).
+
+## Exclusão por cooperativa
+
+Quando a cooperativa encerra o contrato, os dados dela são apagados **30 dias depois do encerramento** (decisão do dono do produto, 07/12/2026). Não há rotina automática nem rota HTTP: quem apaga é o operador, com um comando, na raiz do repositório e com o sistema no ar:
+
+```powershell
+docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD
+```
+
+- **O que apaga:** tudo da cooperativa, nos dois bancos. Cotas, entregas e eventos (`outbox`) no banco da produção; taxas e eventos processados no banco da cobrança.
+- **Como confirma:** o comando pede o nome da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`), e só segue se ele conferir.
+- **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida e com o nome que não confere.
+- **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez.
+- **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as duas recusas, a exclusão nos dois bancos e que a Alvorada e a Buricá ficam intactas.
+
+Limites:
+
+- O comando não tira o acesso da cooperativa: o usuário e o token dela continuam no código do gateway. Uma entrega registrada depois da exclusão volta a criar dado.
+- Os dois bancos não cabem numa transação só. Se o comando falhar no meio, rodar de novo termina o trabalho.
 
 ## Lacunas conhecidas
 
-- **Não há exclusão por tenant:** cooperativa que encerra o contrato não tem como ter seus dados apagados sem intervenção manual. O encerramento de um tenant com exclusão dos dados dele (offboarding, Encontro 06) ainda não existe.
+- **O encerramento de um tenant (offboarding, Encontro 06) é só a exclusão:** tirar o acesso da cooperativa ao gateway ainda pede editar o código.
 - **Não há registro de quem acessou o quê** além dos logs de requisição.
 - A mensagem de erro do banco vai inteira para quem chamou, e pode expor estrutura interna.
