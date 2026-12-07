@@ -1,8 +1,10 @@
 -- Banco do contexto PRODUCAO. So o servico "producao" conecta aqui.
 -- O servico usa o papel app_producao, que NAO e dono das tabelas: por isso a
--- politica de isolamento (RLS) vale para ele.
+-- politica de isolamento (RLS) vale para ele. O relay da outbox usa o papel
+-- app_relay, o unico que le os eventos de todas as cooperativas (ADR 015).
 
 CREATE ROLE app_producao LOGIN PASSWORD 'lab';
+CREATE ROLE app_relay LOGIN PASSWORD 'lab';
 
 CREATE TABLE cota (
   id          serial PRIMARY KEY,
@@ -38,14 +40,22 @@ CREATE TABLE outbox (
 -- o banco so devolve linhas do tenant da transacao (app.tenant).
 ALTER TABLE cota    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE entrega ENABLE ROW LEVEL SECURITY;
+ALTER TABLE outbox  ENABLE ROW LEVEL SECURITY;
 CREATE POLICY isolamento ON cota
   USING (tenant_id = current_setting('app.tenant', true))
   WITH CHECK (tenant_id = current_setting('app.tenant', true));
 CREATE POLICY isolamento ON entrega
   USING (tenant_id = current_setting('app.tenant', true))
   WITH CHECK (tenant_id = current_setting('app.tenant', true));
+CREATE POLICY isolamento ON outbox
+  USING (tenant_id = current_setting('app.tenant', true))
+  WITH CHECK (tenant_id = current_setting('app.tenant', true));
+-- O relay entrega os eventos de todas as cooperativas, em ordem: esta politica e so dele.
+CREATE POLICY relay ON outbox TO app_relay USING (true);
 
-GRANT SELECT, INSERT, UPDATE ON cota, entrega, outbox TO app_producao;
+GRANT SELECT, INSERT, UPDATE ON cota, entrega TO app_producao;
+GRANT SELECT, INSERT ON outbox TO app_producao;
+GRANT SELECT, UPDATE (enviado_em) ON outbox TO app_relay;  -- le e marca como enviado; nada mais
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_producao;
 
 -- Dados de exemplo: duas cooperativas (os dois tenants).

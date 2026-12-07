@@ -14,7 +14,7 @@ const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');  // rotas /lab, so o
 const conexao = { host: process.env.DB_HOST, database: 'producao', user: 'app_producao', password: 'lab' };
 const POOL_MAX = Number(process.env.POOL_MAX || 20);  // conexoes do banco para as requisicoes
 const pool = new Pool({ ...conexao, max: POOL_MAX });  // atende as requisicoes
-const poolRelay = new Pool({ ...conexao, max: 1 });  // so o relay da outbox
+const poolRelay = new Pool({ ...conexao, user: 'app_relay', max: 1 });  // so o relay: le a outbox inteira (ADR 015)
 
 // Chaves do laboratorio (mudam pelo painel :8081, nunca pelo produto).
 const chaves = { 'filtro-app': 'on', 'relay-duplica': 'off' };
