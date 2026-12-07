@@ -5,6 +5,9 @@
 
 CREATE ROLE app_producao LOGIN PASSWORD 'lab';
 CREATE ROLE app_relay LOGIN PASSWORD 'lab';
+-- Exclusao por cooperativa (ferramentas/excluir-cooperativa.js, lgpd.md): le e apaga, nada mais.
+-- A politica por linha vale para ele: so apaga a cooperativa da vez.
+CREATE ROLE operador_exclusao LOGIN PASSWORD 'lab';
 
 CREATE TABLE cota (
   id          serial PRIMARY KEY,
@@ -56,6 +59,7 @@ CREATE POLICY relay ON outbox TO app_relay USING (true);
 GRANT SELECT, INSERT, UPDATE ON cota, entrega TO app_producao;
 GRANT SELECT, INSERT ON outbox TO app_producao;
 GRANT SELECT, UPDATE (enviado_em) ON outbox TO app_relay;  -- le e marca como enviado; nada mais
+GRANT SELECT, DELETE ON cota, entrega, outbox TO operador_exclusao;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_producao;
 
 -- Dados de exemplo: duas cooperativas (os dois tenants).
