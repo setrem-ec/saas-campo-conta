@@ -4,8 +4,9 @@ const http = require('http');
 const { Pool } = require('pg');
 const { log, lerEntrada, responder, assinaturaConfere, exigirSegredo } = require('../comum/util');
 
+const { taxaEmCentavos, emReais } = require('./taxa');
+
 const S = 'cobranca';
-const VALOR_POR_KG = 0.05;
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // confere quem mandou o evento
 const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
 const pool = new Pool({ host: process.env.DB_HOST, database: 'cobranca', user: 'app_cobranca', password: 'lab', max: 5 });
@@ -39,7 +40,7 @@ async function processarEvento(evento) {
         'INSERT INTO evento_processado (evento_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING evento_id', [id]);
       if (novo.rowCount === 0) return { duplicado: true }; // ja vi este evento: confirmo e nao cobro de novo
     }
-    const valor = (payload.kg * VALOR_POR_KG).toFixed(2);
+    const valor = emReais(taxaEmCentavos(payload.kg));  // a regra mora em taxa.js
     await c.query(
       'INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) VALUES ($1, $2, $3, $4, $5)',
       [tenant, payload.entrega_id, payload.associado, payload.kg, valor]);
@@ -49,10 +50,13 @@ async function processarEvento(evento) {
 
 async function listarTaxas(tenant) {
   return comTenant(tenant, async c => {
-    const taxas = (await c.query(
-      'SELECT entrega_id, associado, kg, valor::float FROM taxa WHERE tenant_id = $1 ORDER BY id', [tenant])).rows;
-    const total = taxas.reduce((soma, t) => soma + t.valor, 0);
-    return { taxas, total: Number(total.toFixed(2)) };
+    // O banco devolve centavos inteiros; a soma e feita em centavos e so a resposta vira reais.
+    // bigint chega do driver como texto: Number() o traz de volta, exato ate 9 quatrilhoes.
+    const linhas = (await c.query(
+      'SELECT entrega_id, associado, kg, (valor * 100)::bigint AS centavos FROM taxa WHERE tenant_id = $1 ORDER BY id', [tenant])).rows;
+    const taxas = linhas.map(t => ({ entrega_id: t.entrega_id, associado: t.associado, kg: t.kg, valor: Number(t.centavos) / 100 }));
+    const totalCentavos = linhas.reduce((soma, t) => soma + Number(t.centavos), 0);
+    return { taxas, total: totalCentavos / 100 };
   });
 }
 

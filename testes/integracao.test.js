@@ -102,6 +102,8 @@ test('integração: cada defesa sozinha', async (t) => {
       const taxas = await taxasDaEntrega();
       assert.equal(taxas.length, 1,
         `o evento da entrega ${id} foi entregue duas vezes e gerou ${taxas.length} taxas; devia gerar uma`);
+      // A regra da taxa (cobranca/taxa.js) ligada ao serviço: 1 kg, sem mínimo, paga R$ 0,05.
+      assert.equal(taxas[0].valor, 0.05, `a taxa de 1 kg devia ser R$ 0,05 e veio ${taxas[0].valor}`);
     } finally {
       await chave('relay-duplica', 'off');
     }
