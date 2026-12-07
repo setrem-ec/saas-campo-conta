@@ -24,10 +24,10 @@ O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para 
 - Pedido de dado alheio responde "não encontrado", sem confirmar que o dado existe (cenário Q2 em `atributos-qualidade.md`).
 - Bancos e serviços fora do alcance de fora; só o gateway publica porta, e só na própria máquina (ADR 009).
 - Produção e cobrança recusam o tenant e o evento que não vierem assinados (ADR 013, desde 29/11/2026).
+- A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026).
 
 ## Lacunas conhecidas
 
-- **A `outbox` guarda código e peso do associado sem política por linha** (defeito C7, ADR 010).
 - **Não há exclusão por tenant:** cooperativa que encerra o contrato não tem como ter seus dados apagados sem intervenção manual. O encerramento de um tenant com exclusão dos dados dele (offboarding, Encontro 06) ainda não existe.
 - **Não há registro de quem acessou o quê** além dos logs de requisição.
 - A mensagem de erro do banco vai inteira para quem chamou, e pode expor estrutura interna.

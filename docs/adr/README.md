@@ -17,8 +17,9 @@ Cada arquivo registra uma decisão no formato do Encontro 02: **contexto** (com 
 | [011](011-a-suite-roda-a-cada-push.md) | A suíte roda a cada push, numa máquina limpa | 3.1 (suíte no pipeline) |
 | [012](012-fila-com-teto-e-duas-faixas-no-gateway.md) | O excedente espera numa fila com teto, em duas faixas por tenant. Decisão revista com medição | 3.3 e 3.4 (carga e meta), e o nível Excelente de "Carga e SLO": gargalo com hipótese de correção |
 | [013](013-chamada-interna-assinada.md) | A chamada interna é assinada, e o serviço recusa o que não confere | 3.5 (achado de segurança tratado) |
+| [015](015-outbox-com-politica-por-linha-e-relay-com-papel-proprio.md) | A outbox tem política por linha, e o relay tem papel próprio no banco | 1.5 (medida de LGPD) e 3.5 |
 
-Os ADRs 001 a 010 descrevem o código como ele era no commit `0deac2a`. O 011 é o primeiro escrito no dia da decisão. O 012 é o primeiro que muda o código e o primeiro que substitui outro (o 008). O 013 corrige dois defeitos do ADR 010.
+Os ADRs 001 a 010 descrevem o código como ele era no commit `0deac2a`. O 011 é o primeiro escrito no dia da decisão. O 012 é o primeiro que muda o código e o primeiro que substitui outro (o 008). O 013 corrige dois defeitos do ADR 010, e o 015, mais um (o C7).
 
 Decisão nova entra como ADR novo, no dia em que é tomada. Nenhum ADR é apagado: o revisto ganha o status "substituído pelo ADR tal". O ADR alterado depois de escrito diz isso na linha **Histórico**, no fim do arquivo.
 
