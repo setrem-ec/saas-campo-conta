@@ -19,6 +19,8 @@ const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 const SEGREDO_GATEWAY = process.env.SEGREDO_GATEWAY || 'bancada-gateway';
 const SEGREDO_EVENTOS = process.env.SEGREDO_EVENTOS || 'bancada-eventos';
 const assinar = (segredo, texto) => crypto.createHmac('sha256', segredo).update(texto).digest('hex');
+// As rotas /lab pedem o segredo de operador, como o painel: usuário "operador", senha = o segredo.
+const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64') };
 
 // Roda dentro da rede do Compose: faz o pedido e devolve status e corpo em JSON.
 const SCRIPT = 'const [u,o]=JSON.parse(process.argv[1]);' +
@@ -125,11 +127,26 @@ test('entrada hostil por dentro da rede não derruba o serviço', async (t) => {
     await t.test(`${servico}: corpo cortado no meio, e o serviço continua no ar (S7)`, async () => {
       cortarCorpoDentro(servico);
       await new Promise(pronto => setTimeout(pronto, 500));
-      assert.equal((await pedirDentro(servico, '/lab')).status, 200);
+      assert.equal((await pedirDentro(servico, '/lab', { cabecalhos: OPERADOR })).status, 200);
     });
 
     await t.test(`${servico}: a chave "constructor" recebe 400 (C17)`, async () => {
-      assert.equal((await pedirDentro(servico, '/lab/constructor/on', { metodo: 'POST' })).status, 400);
+      assert.equal((await pedirDentro(servico, '/lab/constructor/on', { metodo: 'POST', cabecalhos: OPERADOR })).status, 400);
+    });
+  }
+});
+
+// As rotas /lab mudam as defesas do serviço. Por dentro da rede, sem o segredo de operador, nada muda (achado P1).
+test('rotas /lab sem o segredo de operador', async (t) => {
+  const chaveDe = { producao: 'filtro-app', cobranca: 'idempotencia' };
+  for (const servico of ['producao', 'cobranca']) {
+    await t.test(`${servico}: GET /lab sem segredo recebe 401`, async () => {
+      assert.equal((await pedirDentro(servico, '/lab')).status, 401);
+    });
+    await t.test(`${servico}: POST /lab/${chaveDe[servico]}/off sem segredo recebe 401, e a chave não muda`, async () => {
+      assert.equal((await pedirDentro(servico, `/lab/${chaveDe[servico]}/off`, { metodo: 'POST' })).status, 401);
+      const estado = await pedirDentro(servico, '/lab', { cabecalhos: OPERADOR });
+      assert.equal(estado.corpo[chaveDe[servico]], 'on', `a chave mudou sem o segredo: ${JSON.stringify(estado.corpo)}`);
     });
   }
 });

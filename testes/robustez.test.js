@@ -13,6 +13,7 @@ const http = require('node:http');
 
 const GATEWAY = new URL(process.env.GATEWAY_URL || 'http://127.0.0.1:8080');
 const PAINEL = new URL(process.env.PAINEL_URL || 'http://127.0.0.1:8081');
+const OPERADOR = 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64');
 
 function pedirCru(caminho, { destino = GATEWAY, metodo = 'GET', cabecalhos = {} } = {}) {
   return new Promise((resolve, reject) => {
@@ -51,7 +52,8 @@ test('nome herdado do JavaScript não é token nem chave', async (t) => {
   }
 
   // O defeito C17 do ADR 010, com a mesma raiz: o painel dizia que o serviço dono estava fora do ar.
+  // Com o segredo de operador: sem ele, a recusa seria 401 e não provaria nada sobre o nome.
   await t.test('o painel recusa a chave "constructor" com 400', async () => {
-    assert.equal(await pedirCru('/chaves/constructor/on', { destino: PAINEL, metodo: 'POST' }), 400);
+    assert.equal(await pedirCru('/chaves/constructor/on', { destino: PAINEL, metodo: 'POST', cabecalhos: { authorization: OPERADOR } }), 400);
   });
 });
