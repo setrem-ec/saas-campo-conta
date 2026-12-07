@@ -1,6 +1,7 @@
 // Medição de capacidade do CampoConta, para escolher o limite do gateway (ADR 012).
 // Cada execução mede UM degrau: N pedidos simultâneos por cooperativa, sem pausa, por 15 s.
-// Rodar com o limite desligado (painel 8081, chave limite-tenant em off).
+// Rodar com o limite desligado (painel 8081, chave limite-tenant em off):
+//   curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/limite-tenant/off
 //   -e POR_COOPERATIVA=20   pedidos simultâneos de cada cooperativa (são duas)
 //   -e CAMINHO=/cotas       rota medida
 import http from 'k6/http';

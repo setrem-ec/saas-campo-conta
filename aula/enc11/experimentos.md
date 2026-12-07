@@ -2,6 +2,8 @@
 
 > **Aviso de 12/11/2026.** Este roteiro é o registro do encontro de 15/10. Depois dele, o limite do gateway mudou (ADR 012), e o **experimento 6** passou a dar outro resultado: sem o limite, a Buricá espera cerca de 1,6 s (eram 6 s); com o limite, os 60 relatórios da Alvorada são atendidos (eram 3). Os outros cinco experimentos não mudaram.
 
+> **Aviso de 07/12/2026.** O painel do laboratório (porta 8081) passou a pedir o segredo de operador (`docs/seguranca-enc15.md`, achado P1). Os comandos da 8081 abaixo já levam `-u operador:bancada-operador`; sem isso, a resposta é `401`. Em 15/10 o painel não pedia nada.
+
 **O que é:** os comandos e as perguntas dos experimentos do encontro de 15/10: abertura (19h15), experimentos cada um na sua máquina e fechamento (21h15). Sem o sistema rodando, sente ao lado de quem tem; o registro continua individual. **O que não é:** o lugar das respostas. Elas vão no `registro-enc11.md` (nesta mesma pasta), copiado para o repositório do seu PI como `docs/registro-enc11-<seu-primeiro-nome>.md`. Dúvida: levante a mão; o professor circula.
 
 - [ ] Sistema no ar (passo "Antes do encontro" do `README.md` da raiz do repositório).
@@ -66,7 +68,7 @@ curl.exe -H "$B" -H "x-tenant-id: alvorada" http://localhost:8080/entregas
 **Previsão no registro:** a próxima linha desliga o filtro por tenant no código, como se o programador tivesse esquecido o `WHERE`. A Buricá passa a ver entrega da Alvorada?
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/filtro-app/off
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/filtro-app/off
 curl.exe -H "$B" http://localhost:8080/entregas
 ```
 
@@ -81,7 +83,7 @@ curl.exe -H "$B" http://localhost:8080/entregas
 
 ```powershell
 docker compose exec producao-db psql -U postgres -d producao -c "ALTER TABLE entrega ENABLE ROW LEVEL SECURITY"
-curl.exe -X POST http://localhost:8081/chaves/filtro-app/on
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/filtro-app/on
 curl.exe -H "$B" http://localhost:8080/entregas
 ```
 
@@ -115,7 +117,7 @@ curl.exe -X POST -H "$A" "http://localhost:8080/entregas?associado=A-017&kg=100"
 Repita o `POST` mais quatro vezes. Depois:
 
 ```powershell
-curl.exe http://localhost:8081/fila
+curl.exe -u operador:bancada-operador http://localhost:8081/fila
 curl.exe -H "$A" http://localhost:8080/taxas
 curl.exe -H "$A" http://localhost:8080/relatorio
 ```
@@ -124,7 +126,7 @@ O segundo comando pode demorar até 10 segundos: espere. Compare o `total_ms` da
 
 ```powershell
 docker compose start cobranca
-curl.exe http://localhost:8081/fila
+curl.exe -u operador:bancada-operador http://localhost:8081/fila
 curl.exe -H "$A" http://localhost:8080/taxas
 ```
 
@@ -135,8 +137,8 @@ As duas primeiras linhas fazem o aviso da entrega chegar em dobro à cobrança e
 **Previsão no registro:** a taxa é de R$ 0,05 por kg. Quantas taxas aparecem para uma entrega de 1000 kg da Buricá, e de quanto cada uma?
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/relay-duplica/on
-curl.exe -X POST http://localhost:8081/chaves/idempotencia/off
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/relay-duplica/on
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/idempotencia/off
 curl.exe -X POST -H "$B" "http://localhost:8080/entregas?associado=B-102&kg=1000"
 ```
 
@@ -149,7 +151,7 @@ curl.exe -H "$B" http://localhost:8080/taxas
 Religue a conferência e registre outra entrega. Conte até dois antes de pedir as taxas e olhe o Terminal 1:
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/idempotencia/on
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/idempotencia/on
 curl.exe -X POST -H "$B" "http://localhost:8080/entregas?associado=B-102&kg=2000"
 curl.exe -H "$B" http://localhost:8080/taxas
 ```
@@ -157,7 +159,7 @@ curl.exe -H "$B" http://localhost:8080/taxas
 **Restaurar:**
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/relay-duplica/off
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/relay-duplica/off
 ```
 
 ## 6 — O vizinho barulhento
@@ -167,14 +169,14 @@ O script abaixo faz a Alvorada pedir 60 relatórios pesados de uma vez, enquanto
 **Previsão no registro:** quanto a Buricá espera? (A linha `BURICA` da saída traz o tempo medido.)
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/limite-tenant/off
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/limite-tenant/off
 docker compose run --rm ferramentas node inundar.js
 ```
 
 Religue o limite e rode de novo:
 
 ```powershell
-curl.exe -X POST http://localhost:8081/chaves/limite-tenant/on
+curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/limite-tenant/on
 docker compose run --rm ferramentas node inundar.js
 ```
 

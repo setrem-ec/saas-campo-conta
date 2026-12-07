@@ -100,7 +100,9 @@ docker compose logs -f gateway producao cobranca
 
 ## O painel do laboratório (porta 8081)
 
-Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. Mudar: `curl.exe -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe http://localhost:8081/chaves`.
+Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. O painel pede o segredo de operador, com o valor de bancada do `compose.yaml` (`SEGREDO_OPERADOR`). Mudar: `curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe -u operador:bancada-operador http://localhost:8081/chaves`.
+
+No navegador, `http://localhost:8081/chaves` abre uma janela de senha: usuário `operador`, senha `bancada-operador`.
 
 | Chave | Padrão | Ao inverter |
 |---|---|---|
@@ -109,7 +111,7 @@ Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte
 | `idempotencia` | on | off: a cobrança não confere se já processou o evento. Só tem efeito com `relay-duplica` on: a taxa da entrega nova aparece em dobro em `/taxas` |
 | `limite-tenant` | on | off: o gateway não limita mais os pedidos de cada tenant, e ninguém espera na fila. Usado em aula com `ferramentas/inundar.js` |
 
-`curl.exe http://localhost:8081/fila` mostra os eventos que esperam entrega. `curl.exe http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
+`curl.exe -u operador:bancada-operador http://localhost:8081/fila` mostra os eventos que esperam entrega. `curl.exe -u operador:bancada-operador http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
 
 ### Os números do limite
 
@@ -198,6 +200,7 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | `port is already allocated`, `Ports are not available` ou `Only one usage of each socket address` | Outro programa usa a 8080 ou a 8081 | Em `compose.yaml`, trocar `127.0.0.1:8080:8080` por `127.0.0.1:9080:8080` (só o número do meio), rodar `docker compose up -d` e usar 9080 em todos os comandos, inclusive os de `aula/enc11/experimentos.md`. Para a 8081, o mesmo com `127.0.0.1:9081:8081` |
 | `curl: (2) no URL specified` | `$A` ou `$B` não existe neste terminal (terminal novo começa sem elas) | Colar de novo as linhas `$A = ...` e `$B = ...` do início de `aula/enc11/experimentos.md` ou do `docs/demo.md` |
 | `{"erro":"token ausente ou invalido"}` | Faltou o cabeçalho, ou o token está errado | Copiar o comando inteiro; os tokens não têm acento |
+| `{"erro":"falta o segredo de operador..."}`, na 8081 | Faltou `-u operador:bancada-operador` no comando do painel (desde 07/12/2026) | Copiar o comando inteiro, de `aula/enc11/experimentos.md` ou desta página |
 | Conexão recusada (`Failed to connect` ou `Connection refused`) | O gateway parou (`docker compose ps` não mostra o `gateway`). Até 24/11/2026, um endereço com duas barras no fim, como `http://localhost:8080//`, derrubava o gateway; hoje recebe 400 (`docs/seguranca-enc15.md`, achado S1). De 29/11 até a correção de 03/12/2026, o token `constructor` também derrubava; hoje recebe 401 (achado S6) | `docker compose up -d gateway` e repetir |
 | `{"erro":"servico indisponivel"}` | Um serviço caiu | `docker compose ps` e `docker compose up -d` |
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |

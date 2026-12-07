@@ -46,7 +46,7 @@ O associado não usa o sistema. Ele aparece só nos dados, como um código.
 
 - **Login de verdade.** O token é fixo, de bancada.
 - **Cadastro de cooperativa, de associado ou de cota pela API.** Criar um tenant exige editar arquivo e recriar o banco.
-- **Papéis.** Qualquer token faz tudo, e o painel do laboratório não pede nada.
+- **Papéis.** Qualquer token faz tudo. O painel do laboratório pede só um segredo de operador, igual para todos.
 - **Boleto e pagamento da taxa.**
 - **Balança física.** O peso é digitado.
 - **Suíte de testes completa.** Há um teste, o de isolamento, e o pipeline que o roda a cada push (ADR 011). Teste de unidade, de contrato e de segurança ainda não existem.
