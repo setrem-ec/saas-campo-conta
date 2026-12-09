@@ -38,13 +38,13 @@ As duas são fictícias.
 | **Gestor da cooperativa** | Acompanha a safra da **sua** cooperativa | Ver as cotas, o que já foi entregue e as taxas geradas |
 | **Dono do produto** | Mantém o CampoConta para todas as cooperativas | Que nenhuma cooperativa veja a outra e que nenhuma monopolize o sistema |
 
-Hoje as personas não têm papel no sistema: cada cooperativa tem um token fixo, e quem tem o token faz tudo.
+Hoje as personas não têm papel no sistema: cada cooperativa tem um usuário e um token fixo, e quem entra faz tudo.
 
 O associado não usa o sistema. Ele aparece só nos dados, como um código.
 
 ## Fora do produto
 
-- **Login de verdade.** O token é fixo, de bancada.
+- **Login de verdade.** Há um login de bancada, do próprio gateway (ADR 014); provedor de identidade, troca de senha e limite de tentativas, não.
 - **Cadastro de cooperativa, de associado ou de cota pela API.** Criar um tenant exige editar arquivo e recriar o banco.
 - **Papéis.** Qualquer token faz tudo. O painel do laboratório pede só um segredo de operador, igual para todos.
 - **Boleto e pagamento da taxa.**

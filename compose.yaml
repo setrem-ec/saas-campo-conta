@@ -46,6 +46,7 @@ services:
       PRODUCAO_URL: "http://producao:3000"
       COBRANCA_URL: "http://cobranca:3000"
       SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:-bancada-gateway}"
+      JWT_SEGREDO: "${JWT_SEGREDO:-bancada-jwt}"
       MAX_SIMULTANEAS: "${MAX_SIMULTANEAS:-40}"
       FILA_MAXIMA: "${FILA_MAXIMA:-80}"
       MAX_PESADAS: "${MAX_PESADAS:-8}"

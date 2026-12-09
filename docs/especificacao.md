@@ -67,11 +67,12 @@ Um produto com uma porta só. Quem chama se identifica com um token; o sistema d
 
 ### Contrato das rotas do produto
 
-Toda rota, exceto `/saude`, exige token: sem token válido, responde 401. Toda rota com token responde 429, com o cabeçalho `Retry-After: 1`, quando a fila do tenant está cheia ou a espera passa de 5 s. Toda rota encaminhada a um serviço responde 503 se ele não responde. A coluna de erros lista só os erros próprios de cada rota.
+Toda rota, exceto `/saude`, `POST /login` e os três arquivos da tela (`/`, `/app.js`, `/estilo.css`), exige token: sem token válido, responde 401. Toda rota com token responde 429, com o cabeçalho `Retry-After: 1`, quando a fila do tenant está cheia ou a espera passa de 5 s. Toda rota encaminhada a um serviço responde 503 se ele não responde. A coluna de erros lista só os erros próprios de cada rota.
 
 | Rota | Resposta de sucesso | Erros próprios |
 |---|---|---|
 | `GET /saude` | o gateway está no ar; não pede token | — |
+| `POST /login` | troca usuário e senha, no corpo em JSON, por um JWT de 1 hora | 401 usuário ou senha inválidos, também para corpo vazio ou que não é JSON · 413 corpo sem tamanho declarado ou com mais de 1.000 bytes |
 | `GET /eu` | tenant e usuário do token | — |
 | `GET /cotas` | cotas do tenant | — |
 | `GET /entregas` | entregas do tenant | — |

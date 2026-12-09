@@ -65,12 +65,12 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg, sem mínimo, com a conta em centavos); ignora evento repetido | `cobranca/server.js`, `cobranca/taxa.js`, `cobranca/evento.js` |
 | **bancos** | Tabelas, trava de isolamento por tenant e dados de exemplo | `producao/init.sql`, `cobranca/init.sql` |
 
-São cerca de 700 linhas, com comentários e SQL: dá para ler tudo em uma hora.
+São cerca de 780 linhas, com comentários e SQL, sem contar a tela: dá para ler tudo em pouco mais de uma hora.
 
 ## Termos que você vai ver aqui
 
 - **Gateway:** o único serviço visível de fora. Descobre quem chama e repassa o pedido ao serviço certo.
-- **Token (`Bearer`):** a credencial do cabeçalho `Authorization`. Aqui é um texto fixo; num produto real, um JWT assinado por um serviço de login.
+- **Token (`Bearer`):** a credencial do cabeçalho `Authorization`. Aqui é um texto fixo (`tok-alvorada`) ou o JWT que o login devolve (ADR 014); num produto real, um JWT de um provedor de identidade.
 - **`x-tenant-id`:** o cabeçalho com que o gateway diz aos serviços de qual tenant é o pedido. Se o cliente o mandar, o gateway descarta: quem define o tenant é o token. O gateway assina o cabeçalho, e os serviços recusam o que vier sem assinatura (ADR 013).
 - **RLS (Row-Level Security):** regra **dentro do banco** que só devolve as linhas do tenant da vez, mesmo que o código peça todas.
 - **Evento, outbox e relay:** ao gravar uma entrega, a produção anota um aviso (o evento) na tabela `outbox`. Um laço, o relay, lê a tabela e entrega cada aviso à cobrança. É a fila do caso SafraLog, feita com uma tabela em vez de um broker de mensagens.
@@ -97,6 +97,21 @@ Para ver um pedido atravessar os serviços, deixe um segundo terminal com:
 ```powershell
 docker compose logs -f gateway producao cobranca
 ```
+
+## A tela
+
+Com o sistema no ar, abra `http://localhost:8080`. Cada coluna é uma cooperativa, com o próprio login:
+
+| Cooperativa | Usuário | Senha |
+|---|---|---|
+| Alvorada | `ana` | `lab` |
+| Buricá | `beto` | `lab` |
+
+Registre uma entrega numa coluna e peça o número dela na outra: a resposta é "não encontrada".
+
+- **A tela não é item de nenhuma Etapa.** O seu PI não perde nota por não ter uma.
+- **Feche a tela antes de rodar os testes:** ela consulta o gateway a cada 2 segundos.
+- **O botão "Entrar" não responde?** A extensão de senhas do navegador pode ter aberto uma barra por cima. Feche a barra.
 
 ## O painel do laboratório (porta 8081)
 
@@ -131,7 +146,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 
 ## O que ficou de fora, de propósito
 
-- **Login de verdade.** O token é fixo.
+- **Login de verdade.** O login é de bancada, com senha em texto no código (ADR 014).
 - **Broker de mensagens.** A fila é a tabela `outbox`, porque há um produtor e um consumidor. Quando trocar por um broker é decisão de arquitetura (`aula/enc11/o-que-e-microsservico.md`); operar um broker gerenciado é assunto de Cloud Computing.
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
 - **A suíte completa.** Falta, por exemplo, o teste de ponta a ponta de uma entrega que vira taxa (`docs/plano-de-testes.md`).
@@ -157,7 +172,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** nove arquivos, um por pergunta. O esperado é `pass 82`, em cerca de 35 segundos.
+**Com o sistema no ar:** dez arquivos, um por pergunta. O esperado é `pass 117`, em cerca de 40 segundos.
 
 | Arquivo | Confere que |
 |---|---|
@@ -165,6 +180,7 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | integração | cada defesa segura sozinha: a política do banco sem o filtro do código; a cobrança com o mesmo evento duas vezes |
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
+| login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401 (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
 | interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço |
 | painel | o painel do laboratório recusa quem não manda o segredo de operador |
@@ -183,7 +199,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Cada execução registra cinco entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
+Cada execução registra sete entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
 A decisão do pipeline está em `docs/adr/011-a-suite-roda-a-cada-push.md`; o que tem teste e o que falta, em `docs/plano-de-testes.md`.
 

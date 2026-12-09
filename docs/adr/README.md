@@ -17,6 +17,7 @@ Cada arquivo registra uma decisão no formato do Encontro 02: **contexto** (com 
 | [011](011-a-suite-roda-a-cada-push.md) | A suíte roda a cada push, numa máquina limpa | 3.1 (suíte no pipeline) |
 | [012](012-fila-com-teto-e-duas-faixas-no-gateway.md) | O excedente espera numa fila com teto, em duas faixas por tenant. Decisão revista com medição | 3.3 e 3.4 (carga e meta), e o nível Excelente de "Carga e SLO": gargalo com hipótese de correção |
 | [013](013-chamada-interna-assinada.md) | A chamada interna é assinada, e o serviço recusa o que não confere | 3.5 (achado de segurança tratado) |
+| [014](014-login-com-jwt-e-tela-no-gateway.md) | Login próprio com JWT, e a tela servida pelo gateway. **A tela não é item das Etapas** | nenhum item cobra |
 | [015](015-outbox-com-politica-por-linha-e-relay-com-papel-proprio.md) | A outbox tem política por linha, e o relay tem papel próprio no banco | 1.5 (medida de LGPD) e 3.5 |
 | [016](016-painel-com-segredo-de-operador.md) | O painel do laboratório pede um segredo de operador | 3.5 (achado de segurança tratado) |
 

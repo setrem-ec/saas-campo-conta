@@ -13,7 +13,7 @@ Cada **cooperativa** é a **controladora** dos dados dos seus associados: é ela
 | Código do associado (`A-017`) | `cota`, `entrega`, `taxa`, `outbox` | **Sim**: identifica o produtor dentro da cooperativa, que sabe quem é | Contar a entrega na cota e cobrar a taxa | Execução de contrato (entre associado e cooperativa) |
 | Peso entregue por safra | `cota` (acumulado), `entrega`, `taxa`, `outbox` | Sim, quando ligado ao código: revela produção e renda do associado | Idem | Idem |
 | Valor da taxa | `taxa` | Sim, ligado ao código | Cobrança | Idem |
-| Usuário do sistema (`ana`, `beto`) | Token, no gateway | Sim | Identificar quem chama. Hoje o usuário viaja num cabeçalho e **não é gravado**: o sistema ainda não permite saber quem registrou cada entrega | Legítimo interesse da cooperativa (rastreabilidade) |
+| Usuário do sistema (`ana`, `beto`) | Token e mapa de usuários, no gateway; o JWT leva o usuário e a cooperativa, sem cifra | Sim | Identificar quem chama. Hoje o usuário viaja num cabeçalho e **não é gravado**: o sistema ainda não permite saber quem registrou cada entrega | Legítimo interesse da cooperativa (rastreabilidade) |
 
 O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para entre código e pessoa fica com a cooperativa. É uma decisão de minimização: o que não está aqui não vaza daqui.
 
