@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampoConta</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>CampoConta</h1>
+    <p class="sub">Um SaaS multi-tenant em três serviços. Duas cooperativas, o mesmo sistema: cada uma só enxerga o que é dela.</p>
+  </div>
+  <p class="aviso">Material de aula · não é o seu PI</p>
+</header>
+
+<main class="colunas">
+  <section class="tenant" data-tenant="alvorada" data-usuario="ana">
+    <h2>Cooperativa Alvorada</h2>
+    <div class="conteudo"></div>
+  </section>
+  <section class="tenant" data-tenant="burica" data-usuario="beto">
+    <h2>Cooperativa Buricá</h2>
+    <div class="conteudo"></div>
+  </section>
+</main>
+
+<template id="tpl-login">
+  <form class="login">
+    <label>Usuário <input name="usuario" autocomplete="username"></label>
+    <label>Senha <input name="senha" type="password" value="lab" autocomplete="current-password"></label>
+    <button type="submit">Entrar</button>
+    <p class="msg"></p>
+  </form>
+</template>
+
+<template id="tpl-logado">
+  <div class="token">
+    <div class="token-cab">O que tem no seu token <button class="sair" type="button">Sair</button></div>
+    <dl class="claims"></dl>
+    <p class="nota">O JWT não é cifrado: qualquer um lê. A assinatura garante que ninguém mudou o <code>tenant</code> sem o segredo do gateway.</p>
+  </div>
+
+  <h3>Cotas da safra</h3>
+  <div class="cotas"></div>
+
+  <form class="entrega">
+    <h3>Registrar entrega</h3>
+    <label>Associado <select name="associado"></select></label>
+    <label>kg <input name="kg" type="number" min="1" step="1" value="100"></label>
+    <button type="submit">Registrar</button>
+  </form>
+
+  <div class="duas">
+    <div><h3>Entregas</h3><table class="entregas"></table></div>
+    <div><h3>Taxas <span class="total"></span></h3><table class="taxas"></table></div>
+  </div>
+
+  <form class="buscar">
+    <h3>Isolamento: pedir uma entrega pelo número</h3>
+    <label>Entrega nº <input name="id" type="number" min="1" value="1"></label>
+    <button type="submit">Buscar</button>
+  </form>
+
+  <div class="acoes">
+    <button class="relatorio" type="button">Relatório (produção + cobrança)</button>
+  </div>
+
+  <p class="ultima"></p>
+</template>
+
+<script src="/app.js"></script>
+</body>
+</html>
