@@ -34,6 +34,6 @@ A suíte roda a cada push, em qualquer branch, numa máquina limpa do GitHub Act
 - **Piora:** o pipeline depende de um serviço de fora. Se o GitHub Actions estiver fora do ar, ninguém fica sabendo se o push quebrou algo.
 - **Piora:** o pipeline roda no push para este repositório. Uma proposta vinda de uma cópia (fork) roda na cópia, se o dono dela ligar o Actions; aqui ela chega sem ✓ nem ✗.
 - **Piora:** rodar a suíte na própria máquina pede o Node 22, ou o comando mais longo que a roda por dentro do Compose (`README.md` da raiz).
-- **Piora:** o arquivo do pipeline aponta para a versão 4 de duas ações do GitHub. A execução de 12/11 já traz um aviso: essas ações foram feitas para o Node 20, que saiu de linha, e estão sendo forçadas a rodar no Node 24. O arquivo precisa de manutenção.
+- **Piora:** o arquivo do pipeline aponta para a versão 4 de duas ações do GitHub. A execução de 12/11 já traz um aviso: essas ações foram feitas para o Node 20, que saiu de linha, e estão sendo forçadas a rodar no Node 24. O arquivo precisa de manutenção. **Resolvido em 06/12/2026:** as duas ações passaram para a versão 6 (checkout v6.1.0, setup-node v6.5.0), que roda no Node 24.
 
-**Histórico:** 13/11/2026: a consequência "o verde vale pelo que está escrito" passou a apontar para o plano de testes, porque a suíte ganhou testes de unidade e de integração. A decisão não mudou.
+**Histórico:** 06/12/2026: a última consequência "Piora" ganhou a nota de resolvida; a decisão não mudou. 13/11/2026: a consequência "o verde vale pelo que está escrito" passou a apontar para o plano de testes, porque a suíte ganhou testes de unidade e de integração. A decisão não mudou.

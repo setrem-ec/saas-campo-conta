@@ -65,6 +65,20 @@ function assinaturaConfere(segredo, texto, assinatura) {
   return recebida.length === esperada.length && crypto.timingSafeEqual(recebida, esperada);
 }
 
+// Painel do laboratorio e rotas /lab (achado P1): o operador manda o segredo como senha do
+// cabecalho Authorization Basic, com o usuario "operador". E o que "curl.exe -u operador:<segredo>"
+// manda, e o que o navegador manda depois de pedir a senha. Sem o segredo, 401 e o pedido de senha.
+function operadorConfere(req, res, segredo) {
+  const [tipo, valor] = String(req.headers.authorization || '').split(' ');
+  const senha = Buffer.from(String(valor || ''), 'base64').toString().replace(/^operador:/, '');
+  const recebida = Buffer.from(/^Basic$/i.test(tipo) ? senha : '');
+  const esperada = Buffer.from(segredo);
+  if (recebida.length === esperada.length && crypto.timingSafeEqual(recebida, esperada)) return true;
+  res.setHeader('WWW-Authenticate', 'Basic realm="painel do laboratorio", charset="UTF-8"');
+  responder(res, 401, { erro: 'falta o segredo de operador: curl.exe -u operador:<segredo>' });
+  return false;
+}
+
 // Segredo que falta derruba o servico na partida: melhor nao subir do que aceitar qualquer um.
 function exigirSegredo(nome) {
   if (!process.env[nome]) throw new Error(`falta a variavel de ambiente ${nome} (veja o compose.yaml)`);
@@ -73,4 +87,4 @@ function exigirSegredo(nome) {
 
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
-module.exports = { log, lerUrl, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, exigirSegredo };
+module.exports = { log, lerUrl, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, operadorConfere, exigirSegredo };

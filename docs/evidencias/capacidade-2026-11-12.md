@@ -12,6 +12,8 @@ docker run --rm -v "${PWD}/ferramentas:/s" -e CAMINHO=/cotas -e POR_COOPERATIVA=
 curl.exe -X POST http://localhost:8081/chaves/limite-tenant/on
 ```
 
+Desde 07/12/2026, o painel pede o segredo de operador: para repetir a medição, os dois `curl.exe` levam `-u operador:bancada-operador`.
+
 Foi uma execução por degrau. Não houve repetição para medir a variação.
 
 ## Com 5 conexões de banco (como no ADR 008)

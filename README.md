@@ -34,9 +34,9 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 |---|---|
 | `gateway/`, `producao/`, `cobranca/`, `comum/` | O produto: um diretório por serviço e o código comum aos três |
 | `compose.yaml`, `Dockerfile` | O ambiente que sobe tudo |
-| `ferramentas/` | Scripts do laboratório, fora do produto |
+| `ferramentas/` | Scripts do laboratório, fora do produto, e o comando de operador que exclui os dados de uma cooperativa (`docs/lgpd.md`) |
 | `aula/` | Material dos encontros, fora do produto |
-| `testes/` | A suíte com o sistema no ar. Os testes de unidade ficam em `producao/testes/` |
+| `testes/` | A suíte com o sistema no ar. Os testes de unidade ficam em `producao/testes/` e `cobranca/testes/` |
 | `.github/workflows/` | O pipeline: roda a suíte a cada push, numa máquina limpa; as execuções ficam na aba **Actions** |
 | `docs/` | Visão, C4, mapa de contextos, ADRs, LGPD, SLO, carga, segurança, custo, demo e uso de IA: o exemplo das quatro Etapas. Comece por `docs/README.md` |
 
@@ -61,8 +61,8 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | Peça | O que faz | Arquivo para ler |
 |---|---|---|
 | **gateway** | Porta única: troca o token pelo tenant, limita os pedidos por tenant, encaminha e monta o relatório que junta dois serviços | `gateway/server.js` |
-| **producao** (core) | Registra a entrega contra a cota; grava entrega e evento na mesma transação | `producao/server.js`, `producao/cota.js` |
-| **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg); ignora evento repetido | `cobranca/server.js` |
+| **producao** (core) | Registra a entrega contra a cota; grava entrega e evento na mesma transação | `producao/server.js`, `producao/cota.js`, `producao/evento.js` |
+| **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg, sem mínimo, com a conta em centavos); ignora evento repetido | `cobranca/server.js`, `cobranca/taxa.js`, `cobranca/evento.js` |
 | **bancos** | Tabelas, trava de isolamento por tenant e dados de exemplo | `producao/init.sql`, `cobranca/init.sql` |
 
 São cerca de 780 linhas, com comentários e SQL, sem contar a tela: dá para ler tudo em pouco mais de uma hora.
@@ -115,7 +115,9 @@ Registre uma entrega numa coluna e peça o número dela na outra: a resposta é 
 
 ## O painel do laboratório (porta 8081)
 
-Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. Mudar: `curl.exe -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe http://localhost:8081/chaves`.
+Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. O painel pede o segredo de operador, com o valor de bancada do `compose.yaml` (`SEGREDO_OPERADOR`). Mudar: `curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe -u operador:bancada-operador http://localhost:8081/chaves`.
+
+No navegador, `http://localhost:8081/chaves` abre uma janela de senha: usuário `operador`, senha `bancada-operador`.
 
 | Chave | Padrão | Ao inverter |
 |---|---|---|
@@ -124,7 +126,7 @@ Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte
 | `idempotencia` | on | off: a cobrança não confere se já processou o evento. Só tem efeito com `relay-duplica` on: a taxa da entrega nova aparece em dobro em `/taxas` |
 | `limite-tenant` | on | off: o gateway não limita mais os pedidos de cada tenant, e ninguém espera na fila. Usado em aula com `ferramentas/inundar.js` |
 
-`curl.exe http://localhost:8081/fila` mostra os eventos que esperam entrega. `curl.exe http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
+`curl.exe -u operador:bancada-operador http://localhost:8081/fila` mostra os eventos que esperam entrega. `curl.exe -u operador:bancada-operador http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
 
 ### Os números do limite
 
@@ -147,7 +149,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Login de verdade.** O login é de bancada, com senha em texto no código (ADR 014).
 - **Broker de mensagens.** A fila é a tabela `outbox`, porque há um produtor e um consumidor. Quando trocar por um broker é decisão de arquitetura (`aula/enc11/o-que-e-microsservico.md`); operar um broker gerenciado é assunto de Cloud Computing.
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
-- **A suíte completa.** Faltam a regra da taxa e o contrato do evento (`docs/plano-de-testes.md`).
+- **A suíte completa.** Falta, por exemplo, o teste de ponta a ponta de uma entrega que vira taxa (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
 
 Para ver a recusa sem rodar a suíte, com o sistema no ar (três respostas `401`):
@@ -164,13 +166,13 @@ O roteiro da demo da Etapa 4 é o `docs/demo.md`: onze comandos, do sistema zera
 
 A suíte tem dois andares.
 
-**Unidade:** a regra da cota, sem banco e sem rede. Não precisa do sistema no ar e leva 1 segundo. O esperado é `pass 9`.
+**Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede. Não precisa do sistema no ar e leva 1 segundo. O esperado é `pass 29`.
 
 ```powershell
-node --test "producao/testes/*.test.js"
+node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** sete arquivos, um por pergunta. O esperado é `pass 89`, em cerca de 23 segundos.
+**Com o sistema no ar:** dez arquivos, um por pergunta. O esperado é `pass 117`, em cerca de 40 segundos.
 
 | Arquivo | Confere que |
 |---|---|
@@ -180,7 +182,10 @@ node --test "producao/testes/*.test.js"
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
 | login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401 (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
-| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), e um corpo cortado não derruba o serviço |
+| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço |
+| painel | o painel do laboratório recusa quem não manda o segredo de operador |
+| outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
+| exclusão | o comando de operador recusa antes de 30 dias e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -194,7 +199,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Cada execução registra seis entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
+Cada execução registra sete entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
 A decisão do pipeline está em `docs/adr/011-a-suite-roda-a-cada-push.md`; o que tem teste e o que falta, em `docs/plano-de-testes.md`.
 
@@ -214,6 +219,7 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | `port is already allocated`, `Ports are not available` ou `Only one usage of each socket address` | Outro programa usa a 8080 ou a 8081 | Em `compose.yaml`, trocar `127.0.0.1:8080:8080` por `127.0.0.1:9080:8080` (só o número do meio), rodar `docker compose up -d` e usar 9080 em todos os comandos, inclusive os de `aula/enc11/experimentos.md`. Para a 8081, o mesmo com `127.0.0.1:9081:8081` |
 | `curl: (2) no URL specified` | `$A` ou `$B` não existe neste terminal (terminal novo começa sem elas) | Colar de novo as linhas `$A = ...` e `$B = ...` do início de `aula/enc11/experimentos.md` ou do `docs/demo.md` |
 | `{"erro":"token ausente ou invalido"}` | Faltou o cabeçalho, ou o token está errado | Copiar o comando inteiro; os tokens não têm acento |
+| `{"erro":"falta o segredo de operador..."}`, na 8081 | Faltou `-u operador:bancada-operador` no comando do painel (desde 07/12/2026) | Copiar o comando inteiro, de `aula/enc11/experimentos.md` ou desta página |
 | Conexão recusada (`Failed to connect` ou `Connection refused`) | O gateway parou (`docker compose ps` não mostra o `gateway`). Até 24/11/2026, um endereço com duas barras no fim, como `http://localhost:8080//`, derrubava o gateway; hoje recebe 400 (`docs/seguranca-enc15.md`, achado S1). De 29/11 até a correção de 03/12/2026, o token `constructor` também derrubava; hoje recebe 401 (achado S6) | `docker compose up -d gateway` e repetir |
 | `{"erro":"servico indisponivel"}` | Um serviço caiu | `docker compose ps` e `docker compose up -d` |
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |

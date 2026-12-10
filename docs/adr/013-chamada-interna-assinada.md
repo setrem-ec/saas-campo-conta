@@ -41,3 +41,5 @@ docker compose run --rm ferramentas node forjar.js
 - **Piora:** as rotas `/lab` e `/interno/fila` seguem sem identidade, junto com o painel (achado P1).
 - **Piora:** trocar um segredo pede reiniciar os serviços. Se produção e cobrança ficarem com valores diferentes, os eventos esperam na outbox até os valores baterem.
 - **Piora:** quem chama um serviço por dentro, para depurar, precisa calcular a assinatura.
+
+**Histórico:** 07/12/2026: as rotas `/lab` e o painel passaram a pedir o segredo de operador (achado P1 de `../seguranca-enc15.md`); a `/interno/fila` segue sem identidade. O painel segue o padrão deste ADR no segredo (variável de ambiente, valor de bancada no `compose.yaml`, serviço sem o segredo não sobe, comparação em tempo constante), mas o manda no cabeçalho, alternativa que este ADR descartou para a chamada entre serviços: quem chama o painel é uma pessoa, com `curl.exe` ou o navegador, que não calcula assinatura. A decisão deste ADR é a mesma.

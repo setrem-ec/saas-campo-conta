@@ -3,6 +3,8 @@
 -- sabe sobre uma entrega chegou por evento e foi copiado para a tabela taxa.
 
 CREATE ROLE app_cobranca LOGIN PASSWORD 'lab';
+-- Exclusao por cooperativa (ferramentas/excluir-cooperativa.js): le e apaga; a politica vale para ele.
+CREATE ROLE operador_exclusao LOGIN PASSWORD 'lab';
 
 CREATE TABLE taxa (
   id         serial PRIMARY KEY,
@@ -26,6 +28,7 @@ CREATE POLICY isolamento ON taxa
   WITH CHECK (tenant_id = current_setting('app.tenant', true));
 
 GRANT SELECT, INSERT ON taxa, evento_processado TO app_cobranca;
+GRANT SELECT, DELETE ON taxa, evento_processado TO operador_exclusao;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_cobranca;
 
 -- Taxas das duas entregas de exemplo que ja existem no banco da producao.

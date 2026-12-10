@@ -2,17 +2,19 @@
 // Dono do banco producao-db. Ninguem mais le essas tabelas.
 const http = require('http');
 const { Pool } = require('pg');
-const { log, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, exigirSegredo } = require('../comum/util');
+const { log, lerEntrada, responder, chamar, dormir, assinar, assinaturaConfere, operadorConfere, exigirSegredo } = require('../comum/util');
 const { Cota } = require('./cota');
+const { payloadEntregaRegistrada, corpoDoEvento } = require('./evento');
 
 const S = 'producao';
 const COBRANCA_URL = process.env.COBRANCA_URL;
 const SEGREDO_EVENTOS = exigirSegredo('SEGREDO_EVENTOS');  // assina os eventos que vao a cobranca
 const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // confere o tenant escrito pelo gateway
+const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');  // rotas /lab, so o painel do laboratorio
 const conexao = { host: process.env.DB_HOST, database: 'producao', user: 'app_producao', password: 'lab' };
 const POOL_MAX = Number(process.env.POOL_MAX || 20);  // conexoes do banco para as requisicoes
 const pool = new Pool({ ...conexao, max: POOL_MAX });  // atende as requisicoes
-const poolRelay = new Pool({ ...conexao, max: 1 });  // so o relay da outbox
+const poolRelay = new Pool({ ...conexao, user: 'app_relay', max: 1 });  // so o relay: le a outbox inteira (ADR 015)
 
 // Chaves do laboratorio (mudam pelo painel :8081, nunca pelo produto).
 const chaves = { 'filtro-app': 'on', 'relay-duplica': 'off' };
@@ -78,7 +80,7 @@ async function registrarEntrega(tenant, { associado, safra, kg }) {
       [tenant, associado, safra, kg])).rows[0];
     const evento = (await c.query(
       "INSERT INTO outbox (tipo, tenant_id, payload) VALUES ('EntregaRegistrada', $1, $2) RETURNING id",
-      [tenant, { entrega_id: entrega.id, associado, safra, kg }])).rows[0];
+      [tenant, payloadEntregaRegistrada({ entrega_id: entrega.id, associado, safra, kg })])).rows[0];
     return { entrega_id: entrega.id, evento_id: Number(evento.id), entregue_kg: cota.entregueKg, limite_kg: cota.limiteKg };
   });
 }
@@ -102,7 +104,7 @@ async function relay() {
         'SELECT id, tipo, tenant_id, payload FROM outbox WHERE enviado_em IS NULL ORDER BY id LIMIT 10')).rows;
       for (const ev of pendentes) {
         const envios = chaves['relay-duplica'] === 'on' ? 2 : 1; // on = simula o relay que caiu entre enviar e marcar
-        const corpo = { id: Number(ev.id), tipo: ev.tipo, tenant_id: ev.tenant_id, payload: ev.payload };
+        const corpo = corpoDoEvento(ev);  // o formato do evento e contrato: producao/evento.js
         // A assinatura cobre o texto exato que viaja: "chamar" envia JSON.stringify(corpo).
         const cabecalhos = { 'x-assinatura': assinar(SEGREDO_EVENTOS, JSON.stringify(corpo)) };
         for (let i = 0; i < envios; i++) {
@@ -131,6 +133,7 @@ http.createServer(async (req, res) => {
   const rid = req.headers['x-request-id'] || '-';
   try {
     // Rotas internas (painel do laboratorio); nao passam pelo gateway do produto.
+    if (/^\/lab(\/|$)/.test(caminho) && !operadorConfere(req, res, SEGREDO_OPERADOR)) return;
     if (caminho === '/lab' && req.method === 'GET') return responder(res, 200, chaves);
     if (caminho.startsWith('/lab/') && req.method === 'POST') {
       const [, , nome, valor] = caminho.split('/');

@@ -17,6 +17,8 @@ const assert = require('node:assert/strict');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
+// O painel pede o segredo de operador (usuário "operador", senha = o segredo); o padrão é o de bancada do compose.yaml.
+const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64') };
 
 async function pedir(token, caminho) {
   const inicio = Date.now();
@@ -35,7 +37,7 @@ const contar = (respostas, status) => respostas.filter(r => r.status === status)
 async function esperarVazio() {
   const limite = Date.now() + 15000;
   while (Date.now() < limite) {
-    const estado = await (await fetch(PAINEL + '/limite', { signal: AbortSignal.timeout(5000) })).json();
+    const estado = await (await fetch(PAINEL + '/limite', { headers: OPERADOR, signal: AbortSignal.timeout(5000) })).json();
     const { em_andamento, na_fila } = estado.tenants.alvorada.pesada;
     if (em_andamento === 0 && na_fila === 0) return estado.faixas.pesada;
     await new Promise(pronto => setTimeout(pronto, 200));
@@ -47,7 +49,7 @@ async function esperarVazio() {
 async function esperarFila() {
   const limite = Date.now() + 5000;
   while (Date.now() < limite) {
-    const estado = await (await fetch(PAINEL + '/limite', { signal: AbortSignal.timeout(5000) })).json();
+    const estado = await (await fetch(PAINEL + '/limite', { headers: OPERADOR, signal: AbortSignal.timeout(5000) })).json();
     if (estado.tenants.alvorada.pesada.na_fila > 0) return;
     await new Promise(pronto => setTimeout(pronto, 20));
   }

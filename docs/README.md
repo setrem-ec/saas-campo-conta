@@ -18,7 +18,7 @@ O que a sua unidade de PI entrega nas quatro Etapas, feito para o CampoConta. **
 | 2 | 2.5 ADRs atualizados, no mínimo mais 2, incluindo a comunicação entre os serviços | `adr/004` (comunicação) e `adr/005` a `adr/010` |
 | 2 | Declaração de uso de IA, junto com a entrega | `uso-de-ia.md` |
 | 3 | Plano de testes em três colunas (Encontro 12) | `plano-de-testes.md` |
-| 3 | 3.1 Suíte de testes rodando a cada push | `adr/011`, `.github/workflows/testes.yml` e a aba Actions do repositório: unidade (`producao/testes/`), integração e ponta a ponta (`testes/`). A execução vermelha causada por teste está no histórico: o commit `red:` do achado S1 |
+| 3 | 3.1 Suíte de testes rodando a cada push | `adr/011`, `.github/workflows/testes.yml` e a aba Actions do repositório: unidade (`producao/testes/` e `cobranca/testes/`), integração e ponta a ponta (`testes/`). A execução vermelha causada por teste está no histórico: o commit `red:` do achado S1 |
 | 3 | 3.2 Teste automatizado que prova o isolamento | `testes/isolamento.test.js` (leitura de entregas, nos dois sentidos), `testes/integracao.test.js` (a política do banco sozinha) e `testes/authz.test.js` (cabeçalho de tenant forjado) |
 | 3 | 3.3 Relatório de carga (k6) | `carga-enc14.md` |
 | 3 | 3.4 SLO de produto | `slo.md`: os mesmos números dos limiares do k6 |

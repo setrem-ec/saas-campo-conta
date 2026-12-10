@@ -18,6 +18,8 @@ const assert = require('node:assert/strict');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
+// O painel pede o segredo de operador (usuário "operador", senha = o segredo); o padrão é o de bancada do compose.yaml.
+const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64') };
 const SAFRA = '2026';
 const ALVORADA = { id: 'alvorada', nome: 'Alvorada', token: 'tok-alvorada', associado: 'A-023' };
 const BURICA = { id: 'burica', nome: 'Buricá', token: 'tok-burica', associado: 'B-102' };
@@ -35,7 +37,7 @@ async function pedir(tenant, metodo, caminho, corpo) {
 }
 
 async function chave(nome, valor) {
-  const resposta = await fetch(`${PAINEL}/chaves/${nome}/${valor}`, { method: 'POST', signal: AbortSignal.timeout(5000) });
+  const resposta = await fetch(`${PAINEL}/chaves/${nome}/${valor}`, { method: 'POST', headers: OPERADOR, signal: AbortSignal.timeout(5000) });
   const dados = await resposta.json();
   assert.equal(dados[nome], valor, `o painel não mudou a chave ${nome} para ${valor}: ${JSON.stringify(dados)}`);
 }
@@ -54,7 +56,7 @@ async function esperar(oQue, prazoMs, condicao) {
 }
 
 const eventosPendentes = async () =>
-  (await (await fetch(PAINEL + '/fila', { signal: AbortSignal.timeout(5000) })).json()).pendentes;
+  (await (await fetch(PAINEL + '/fila', { headers: OPERADOR, signal: AbortSignal.timeout(5000) })).json()).pendentes;
 
 test('integração: cada defesa sozinha', async (t) => {
   await esperar('o produto responder 200 em GET /cotas', 60000, async () => {
@@ -102,6 +104,8 @@ test('integração: cada defesa sozinha', async (t) => {
       const taxas = await taxasDaEntrega();
       assert.equal(taxas.length, 1,
         `o evento da entrega ${id} foi entregue duas vezes e gerou ${taxas.length} taxas; devia gerar uma`);
+      // A regra da taxa (cobranca/taxa.js) ligada ao serviço: 1 kg, sem mínimo, paga R$ 0,05.
+      assert.equal(taxas[0].valor, 0.05, `a taxa de 1 kg devia ser R$ 0,05 e veio ${taxas[0].valor}`);
     } finally {
       await chave('relay-duplica', 'off');
     }
