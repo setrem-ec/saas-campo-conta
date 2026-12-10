@@ -65,7 +65,7 @@ Pare aqui. O resto é no encontro, com `aula/enc11/experimentos.md`: quem roda a
 | **cobranca** | Recebe o evento e gera a taxa (R$ 0,05 por kg, sem mínimo, com a conta em centavos); ignora evento repetido | `cobranca/server.js`, `cobranca/taxa.js`, `cobranca/evento.js` |
 | **bancos** | Tabelas, trava de isolamento por tenant e dados de exemplo | `producao/init.sql`, `cobranca/init.sql` |
 
-São cerca de 780 linhas, com comentários e SQL, sem contar a tela: dá para ler tudo em pouco mais de uma hora.
+São cerca de 890 linhas, com comentários e SQL, sem contar os testes e a tela: dá para ler tudo em pouco mais de uma hora.
 
 ## Termos que você vai ver aqui
 
@@ -151,6 +151,9 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
 - **A suíte completa.** Falta, por exemplo, o teste de ponta a ponta de uma entrega que vira taxa (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
+- **Segredos de verdade.** Os segredos (`JWT_SEGREDO`, `SEGREDO_GATEWAY`, `SEGREDO_EVENTOS`, `SEGREDO_OPERADOR`) têm valor de bancada no `compose.yaml`, e esse valor está neste repositório público. **Não publique o sistema como está:** com o segredo do JWT conhecido, qualquer pessoa monta um token de qualquer cooperativa. Num deploy, use `${JWT_SEGREDO:?defina JWT_SEGREDO}` no lugar de `${JWT_SEGREDO:-bancada-jwt}`, com o valor num `.env` fora do git. Detalhe em `docs/seguranca-enc15.md`, seção 2.
+
+O que as revisões de 09/12/2026 acharam e ficou para depois da disciplina, com o motivo e o prazo de cada item, está em `docs/dividas.md`.
 
 Para ver a recusa sem rodar a suíte, com o sistema no ar (três respostas `401`):
 
@@ -224,3 +227,4 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | `{"erro":"servico indisponivel"}` | Um serviço caiu | `docker compose ps` e `docker compose up -d` |
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |
 | Mudei um `init.sql` e nada mudou | O SQL só roda quando o banco é criado | `docker compose down -v` e subir de novo |
+| Depois de atualizar o repositório, a entrega grava, mas a taxa nunca aparece, e o log da produção repete `cobranca indisponivel (password authentication failed for user "app_relay")` | O banco foi criado com uma versão anterior à atualização de 09/12/2026 (PR #16), sem o papel do relay (ADR 015). O defeito não está na cobrança | `docker compose down -v` e subir de novo (`docs/dividas.md`, D11) |

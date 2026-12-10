@@ -1,0 +1,56 @@
+# Dívidas declaradas — CampoConta
+
+O que as revisões de 09/12/2026 acharam e o dono do produto decidiu **não corrigir antes da Etapa 4**. Cada linha diz o que é, o que se vê de fora, por que ficou e quando volta. Dívida declarada é decisão com data, não esquecimento: é o mesmo raciocínio do ADR 010, agora numa tabela que muda de estado.
+
+Estas revisões leram o sistema depois do painel com segredo (ADR 016), da outbox com política por linha (ADR 015) e da exclusão por cooperativa (ADR 017):
+- a revisão cega da especificação;
+- um parecer de arquitetura;
+- uma verificação de segurança com TruffleHog, Semgrep e `npm audit`, que achou 0 segredos e 0 vulnerabilidades.
+
+O que é de segurança também está resumido em `seguranca-enc15.md`.
+
+**Por que nada disto foi corrigido agora:** a turma entrega a Etapa 4 em 13/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra para esta semana é não mudar o que a turma roda. As correções voltam depois de 17/12/2026, uma por PR, com teste.
+
+## Segurança
+
+Todas as dívidas desta seção valem para a bancada, onde as portas só escutam em `127.0.0.1`. Fora dela, o sistema não deve ser publicado como está (veja o aviso sobre os segredos em `seguranca-enc15.md`, seção 2).
+
+| # | O que é | Visto de fora | Por que ficou | Quando volta |
+|---|---|---|---|---|
+| D1 | O painel aceita troca de chave pedida por uma página de outro site | Com o navegador já autenticado no painel, uma página de outro endereço consegue desligar uma defesa do laboratório | O painel só escuta na própria máquina e só muda chave de laboratório; o isolamento entre cooperativas continua no banco (ADR 002) | Depois de 17/12: recusar troca cuja origem não seja o próprio painel |
+| D2 | A tela e o painel não mandam cabeçalhos de segurança (política de conteúdo, proibição de quadro) | A tela pode ser aberta dentro de um quadro de outro site | Bancada local, sem dado de terceiro na tela | Depois de 17/12 |
+| D3 | Um token válido pode trazer uma cooperativa que não existe | A resposta é uma lista vazia, não uma recusa | Só acontece com o segredo do JWT na mão (seção 2 de `seguranca-enc15.md`) | Depois de 17/12: conferir a cooperativa do token |
+| D4 | O painel aceita o segredo sem o usuário `operador` | O segredo sozinho entra | O segredo é o que protege; o nome do usuário é convenção do ADR 016 | Depois de 17/12 |
+| D5 | O login não limita tentativas nem registra a tentativa que falha | Senhas erradas seguidas recebem 401, sem espera, e o log não mostra a tentativa | O limite é o achado P3, planejado para depois da disciplina | Com o P3 |
+
+## Exclusão por cooperativa (ADR 017)
+
+| # | O que é | Visto de fora | Por que ficou | Quando volta |
+|---|---|---|---|---|
+| D6 | O comando para uma cooperativa que não existe responde "Apagado" com zeros | Um erro de digitação no identificador parece sucesso | A contagem zerada está na saída, e nada de outra cooperativa é tocado | Depois de 17/12: recusar cooperativa desconhecida |
+| D7 | O papel `operador_exclusao`, usado à mão, pode apagar eventos processados de todas as cooperativas | Pelo comando, não: ele apaga só os eventos da cooperativa pedida | A tabela `evento_processado` não tem cooperativa na linha. Na bancada, esse papel tem a mesma senha do superusuário | Quando a tabela ganhar a cooperativa da linha |
+| D8 | Um evento da cooperativa que ainda está na fila quando o comando roda pode virar taxa entre o commit da cobrança e o da produção | Sobra uma taxa da cooperativa apagada. Rodar o comando de novo apaga a taxa, mas deixa um registro órfão em `evento_processado` | Só acontece com evento pendente da cooperativa naquela janela: uma entrega registrada depois do fim do contrato, ou o relay voltando de uma parada justo nesse momento | Se a exclusão virar rotina automática |
+| D9 | A pergunta do comando diz "nome da cooperativa", e o que confere é o identificador (`burica`, sem acento) | Quem digitar `Buricá`, como aparece na tela, é recusado e nada é apagado | O identificador cumpre a decisão (ADR 017). Trocar a palavra muda a mensagem de recusa, que o teste da exclusão confere | Depois de 17/12: trocar a palavra na pergunta e no teste |
+
+## Eventos e operação
+
+| # | O que é | Visto de fora | Por que ficou | Quando volta |
+|---|---|---|---|---|
+| D10 | Um evento fora do contrato, se um dia entrar na outbox, para a entrega de todos os eventos que vêm depois dele, de todas as cooperativas | As taxas deixam de aparecer para todas | Latente: hoje só a produção grava evento, e o teste de contrato confere os campos | Depois de 17/12: separar o evento recusado e seguir com os outros |
+| D11 | Quem atualiza o repositório sem `docker compose down -v` fica com o banco antigo, sem o papel do relay (ADR 015) | As taxas não aparecem, e o log da produção diz `cobranca indisponivel (password authentication failed for user "app_relay")` | O SQL do banco só roda quando o banco é criado. O sintoma e a saída estão no `README.md`, em "Se der errado" | Não volta: é como o Compose funciona |
+
+## Testes que faltam
+
+| # | O que é | Por que ficou | Quando volta |
+|---|---|---|---|
+| D12 | A recusa com data inválida e o limite exato de 30 dias da exclusão não têm teste; o teste usa 10 e 40 dias | O comportamento foi conferido no aceite; falta o teste que o prenda | Depois de 17/12 |
+| D13 | Nenhum teste manda à cobrança um evento fora do contrato, assinado. Se a cobrança deixasse de conferir o contrato, nada ficaria vermelho | O teste de contrato confere a regra, não o uso dela pela rota | Depois de 17/12 |
+| D14 | As permissões dos papéis do banco (relay, produção, exclusão) não têm teste próprio | A suíte prova o efeito pela porta do gateway e pelo comando | Depois de 17/12 |
+
+## Registro
+
+| # | O que é | Por que ficou | Quando volta |
+|---|---|---|---|
+| D15 | O gateway repassa o segredo de operador às rotas `/lab` no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços | É o pedido de uma pessoa repassado, não uma chamada entre serviços. O ADR 016 registra isso desde 10/12/2026 | Fechada no registro; a troca por assinatura fica para quando o painel sair da bancada |
+
+**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026.

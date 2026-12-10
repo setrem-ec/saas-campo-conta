@@ -96,11 +96,15 @@ Desde 06/12/2026, o teste de contrato (`cobranca/testes/contrato-evento.test.js`
 
 ## Decisões de teste
 
-Desde 12/11/2026 há **um teste automatizado**, o de isolamento entre tenants (`testes/isolamento.test.js`), que roda a cada push (ADR 011). O resto continua conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. Esse teste exercita o sistema pela porta do gateway e observa só o que quem chama enxerga; não abre o banco nem conhece a outbox. O que falta testar está em `plano-de-testes.md`.
+A suíte roda a cada push (ADR 011), em dois andares:
+- **Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede (`pass 29`).
+- **Com o sistema no ar:** dez arquivos, um por pergunta, de isolamento a exclusão por cooperativa (`pass 117`). A lista está no `README.md`, em "Rodar os testes".
+
+O primeiro teste automatizado foi o de isolamento entre tenants (`testes/isolamento.test.js`), em 12/11/2026. Até então, tudo era conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. O que falta testar está em `plano-de-testes.md` e em `dividas.md` (D12 a D14).
 
 ## Fora de escopo
 
-Login de verdade; cadastro de cooperativa, associado ou cota pela API; os contextos Associados e Relatórios; broker de mensagens; testes de unidade, de contrato e de segurança; Kubernetes; cobrança real (boleto, pagamento).
+Login de verdade (há um login de bancada, ADR 014); cadastro de cooperativa, associado ou cota pela API; os contextos Associados e Relatórios; broker de mensagens; teste de ponta a ponta de uma entrega que vira taxa; Kubernetes; cobrança real (boleto, pagamento).
 
 ## Notas
 

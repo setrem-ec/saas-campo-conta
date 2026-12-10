@@ -20,8 +20,9 @@ Cada arquivo registra uma decisão no formato do Encontro 02: **contexto** (com 
 | [014](014-login-com-jwt-e-tela-no-gateway.md) | Login próprio com JWT, e a tela servida pelo gateway. **A tela não é item das Etapas** | nenhum item cobra |
 | [015](015-outbox-com-politica-por-linha-e-relay-com-papel-proprio.md) | A outbox tem política por linha, e o relay tem papel próprio no banco | 1.5 (medida de LGPD) e 3.5 |
 | [016](016-painel-com-segredo-de-operador.md) | O painel do laboratório pede um segredo de operador | 3.5 (achado de segurança tratado) |
+| [017](017-exclusao-por-cooperativa-por-comando-de-operador.md) | Os dados da cooperativa que sai são apagados por comando de operador, 30 dias depois do contrato | 1.5 (medida de LGPD) |
 
-Os ADRs 001 a 010 descrevem o código como ele era no commit `0deac2a`. O 011 é o primeiro escrito no dia da decisão. O 012 é o primeiro que muda o código e o primeiro que substitui outro (o 008). O 013 corrige dois defeitos do ADR 010, e o 015, mais um (o C7). O 016 trata o achado P1 da revisão de segurança, em parte.
+Os ADRs 001 a 010 descrevem o código como ele era no commit `0deac2a`. O 011 é o primeiro escrito no dia da decisão. O 012 é o primeiro que muda o código e o primeiro que substitui outro (o 008). O 013 corrige dois defeitos do ADR 010, e o 015, mais um (o C7). O 016 trata o achado P1 da revisão de segurança, em parte. O 017 foi escrito três dias depois da decisão, quando um parecer apontou que ela não tinha ADR: a mesma lição da confissão abaixo. O que as revisões de 09/12/2026 acharam e ficou para depois está em `../dividas.md`.
 
 Decisão nova entra como ADR novo, no dia em que é tomada. Nenhum ADR é apagado: o revisto ganha o status "substituído pelo ADR tal". O ADR alterado depois de escrito diz isso na linha **Histórico**, no fim do arquivo.
 
