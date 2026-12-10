@@ -29,6 +29,8 @@ O que a sua unidade de PI entrega nas quatro Etapas, feito para o CampoConta. **
 | 4 | 4.3 Demo com 2 tenants, isolamento nos dois sentidos | `demo.md` |
 | 4 | 4.4 Custo com memória de cálculo e benchmark São Paulo × us-central1 | `custo-por-tenant.md` |
 
+**O `dividas.md` não é item de Etapa:** é o registro do que as revisões de 09/12/2026 acharam e o dono do produto decidiu deixar para depois, cada linha com o motivo e o prazo. Copie o formato se o seu PI tiver dívida declarada.
+
 **A tela (`http://localhost:8080`) e o login não são itens de nenhuma Etapa.** Existem para ver o isolamento lado a lado (`adr/014`). O seu PI não perde nota por não ter tela.
 
 A `especificacao.md` não é cobrada: mostra como descrever o que o sistema promete antes de mudá-lo.

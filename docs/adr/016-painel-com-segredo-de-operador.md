@@ -37,3 +37,6 @@ O primeiro comando recebe 401; o segundo, as chaves.
 - **Piora:** o segredo trafega a cada pedido, sem cifra. Fora da bancada, o painel precisaria de HTTPS ou não deveria ser publicado.
 - **Piora:** é um segredo só, partilhado: não diz qual pessoa trocou a chave, e não expira.
 - **Fica aberto:** a rota interna `/interno/fila`, sem porta publicada, continua sem identidade. É o resto do P1.
+- **Exceção ao ADR 013:** o gateway repassa o segredo de operador às rotas `/lab` da produção e da cobrança, no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços. Aqui vale, porque é o pedido de uma pessoa repassado, e não uma chamada de serviço a serviço. Quem está dentro da rede e não tem o segredo continua recebendo 401 nas rotas `/lab` (`testes/interno.test.js`). Se o painel sair da bancada, o repasse passa a ser assinado como no ADR 013.
+
+**Histórico:** 10/12/2026: entrou a exceção ao ADR 013, que um parecer de arquitetura de 09/12/2026 apontou como decisão sem registro.

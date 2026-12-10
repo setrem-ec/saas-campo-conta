@@ -49,8 +49,8 @@ O associado não usa o sistema. Ele aparece só nos dados, como um código.
 - **Papéis.** Qualquer token faz tudo. O painel do laboratório pede só um segredo de operador, igual para todos.
 - **Boleto e pagamento da taxa.**
 - **Balança física.** O peso é digitado.
-- **Suíte de testes completa.** Há um teste, o de isolamento, e o pipeline que o roda a cada push (ADR 011). Teste de unidade, de contrato e de segurança ainda não existem.
+- **Suíte de testes completa.** Há testes de unidade e de contrato, e testes com o sistema no ar, do isolamento à exclusão por cooperativa, que o pipeline roda a cada push (ADR 011). Falta, por exemplo, o de ponta a ponta de uma entrega que vira taxa (`plano-de-testes.md`).
 
 ## Para onde o produto vai
 
-O CampoConta está sendo redesenhado como programa de fidelidade para cooperativas. O desenho novo ainda está em revisão e não está neste repositório. Quando entrar, cada decisão virá num ADR novo, a partir do 012, sem apagar os que descrevem o sistema de hoje.
+O CampoConta está sendo redesenhado como programa de fidelidade para cooperativas. O desenho novo ainda está em revisão e não está neste repositório. Quando entrar, cada decisão virá num ADR novo, a partir do 018, sem apagar os que descrevem o sistema de hoje.

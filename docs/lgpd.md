@@ -36,9 +36,9 @@ docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --
 ```
 
 - **O que apaga:** tudo da cooperativa, nos dois bancos. Cotas, entregas e eventos (`outbox`) no banco da produção; taxas e eventos processados no banco da cobrança.
-- **Como confirma:** o comando pede o nome da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`), e só segue se ele conferir.
+- **Como confirma:** o comando pede o identificador da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`, sem acento), e só segue se ele conferir. A pergunta do comando diz "nome", mas `Buricá`, como aparece na tela, é recusado (`dividas.md`, D9). A decisão está no ADR 017.
 - **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida e com o nome que não confere.
-- **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez.
+- **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez. A exceção é a `evento_processado`, que não tem a cooperativa na linha. O comando apaga nela só os eventos da cooperativa pedida, mas o papel usado à mão alcançaria todas (`dividas.md`, D7).
 - **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as duas recusas, a exclusão nos dois bancos e que a Alvorada e a Buricá ficam intactas.
 
 Limites:
