@@ -31,8 +31,8 @@ O professor não programa. Ele decide o que o produto faz, escolhe entre as alte
 
 ## Como o resultado é conferido
 
-- **Hoje:** rodando o sistema. Os seis experimentos têm saída real registrada. Há um teste automatizado, o de isolamento, que roda a cada push.
-- **Daqui em diante:** uma suíte de testes maior, um roteiro de comandos com a saída esperada e um revisor que lê a mudança contra a especificação, antes de cada aceite.
+- **Hoje:** rodando o sistema e a suíte, a cada push: testes de unidade e de contrato (`pass 29`) e testes com o sistema no ar (`pass 117`). Os seis experimentos têm saída real registrada.
+- **Antes de cada aceite:** um roteiro de comandos com a saída esperada e um revisor que lê a mudança contra a especificação.
 
 ## O que isto ensina para o seu PI
 

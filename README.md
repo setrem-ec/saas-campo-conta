@@ -227,4 +227,4 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | `{"erro":"servico indisponivel"}` | Um serviço caiu | `docker compose ps` e `docker compose up -d` |
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |
 | Mudei um `init.sql` e nada mudou | O SQL só roda quando o banco é criado | `docker compose down -v` e subir de novo |
-| Depois de atualizar o repositório, a entrega grava, mas a taxa nunca aparece, e o log da produção repete `cobranca indisponivel (password authentication failed for user "app_relay")` | O banco foi criado antes de 07/12/2026, sem o papel do relay (ADR 015). O defeito não está na cobrança | `docker compose down -v` e subir de novo (`docs/dividas.md`, D11) |
+| Depois de atualizar o repositório, a entrega grava, mas a taxa nunca aparece, e o log da produção repete `cobranca indisponivel (password authentication failed for user "app_relay")` | O banco foi criado com uma versão anterior à atualização de 09/12/2026 (PR #16), sem o papel do relay (ADR 015). O defeito não está na cobrança | `docker compose down -v` e subir de novo (`docs/dividas.md`, D11) |

@@ -22,7 +22,7 @@ O teste cria uma cooperativa só de teste, confere as duas recusas, apaga e conf
 
 ## Alternativas descartadas
 
-- **Anonimizar em vez de apagar.** Guardaria os números para estatística, sem o código do associado. Mas o código do associado é a própria chave das linhas, e o produto não tem uso para o dado de quem saiu. Descartada.
+- **Anonimizar em vez de apagar.** Guardaria os números para estatística, trocando o código do associado em cada linha. Mas o produto não tem uso para o dado de quem saiu, nem anonimizado, e o operador não tem finalidade para guardá-lo. Descartada.
 - **Rotina automática no dia 30.** Ninguém precisaria lembrar. Mas o sistema não tem registro de contrato: a data de encerramento seria digitada de qualquer jeito, e um erro apagaria sem ninguém olhar. Descartada.
 - **Rota HTTP de exclusão.** Daria tela e log de requisição. Mas uma rota que apaga uma cooperativa inteira, publicada na porta do produto, é o alvo mais caro do sistema. Descartada.
 - **Apagar no dia do encerramento.** Sem prazo, não sobra intervalo entre o fim do contrato e a perda do dado. O prazo de 30 dias é decisão do dono do produto (07/12/2026). Descartada.
@@ -30,7 +30,7 @@ O teste cria uma cooperativa só de teste, confere as duas recusas, apaga e conf
 
 ## Consequências
 
-- **Melhora:** o dado de quem saiu deixa de existir nos dois bancos, e o banco impede o comando de apagar linha de outra cooperativa.
+- **Melhora:** o dado de quem saiu deixa de existir nos dois bancos, e o banco impede o comando de apagar linha de outra cooperativa. A exceção é a `evento_processado`, que não tem a cooperativa na linha: lá, quem limita é o comando (`../dividas.md`, D7).
 - **Melhora:** duas recusas antes de apagar (prazo e confirmação), cada uma com teste.
 - **Piora:** depende de uma pessoa lembrar e rodar o comando, e a data de encerramento é digitada.
 - **Piora:** sem transação única, uma falha no meio deixa a exclusão pela metade. A cobrança confirma primeiro; rodar de novo termina o trabalho.
