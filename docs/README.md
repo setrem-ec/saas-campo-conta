@@ -25,7 +25,7 @@ O que a sua unidade de PI entrega nas quatro Etapas, feito para o CampoConta. **
 | 3 | 3.5 Verificação de segurança | `seguranca-enc15.md`: rotas, segredos, dependências, achados com tratamento e LGPD |
 | 3 | "O pipeline falha se um teste quebra", demonstrado | `evidencias/pipeline-vermelho-2026-11-12.md` e a branch `demo/isolamento-quebrado` |
 | 3 | Gatilho de revisão num ADR (26/11) | `adr/002`, seção "Gatilho de revisão" |
-| 4 | 4.2 Repositório final: tag ou release, README completo | o `README.md` da raiz e a release `etapa-4.1`, na página **Releases** do repositório |
+| 4 | 4.2 Repositório final: tag ou release, README completo | o `README.md` da raiz e a release `etapa-4.2`, na página **Releases** do repositório |
 | 4 | 4.3 Demo com 2 tenants, isolamento nos dois sentidos | `demo.md` |
 | 4 | 4.4 Custo com memória de cálculo e benchmark São Paulo × us-central1 | `custo-por-tenant.md` |
 
