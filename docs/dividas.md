@@ -9,7 +9,7 @@ Estas revisões leram o sistema depois do painel com segredo (ADR 016), da outbo
 
 O que é de segurança também está resumido em `seguranca-enc15.md`.
 
-**Por que nada disto foi corrigido agora:** a turma entrega a Etapa 4 em 13/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra para esta semana é não mudar o que a turma roda. As correções voltam depois de 17/12/2026, uma por PR, com teste.
+**Por que nada disto foi corrigido agora:** a turma entrega a Etapa 4 em 14/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra para esta semana é não mudar o que a turma roda. As correções voltam depois de 17/12/2026, uma por PR, com teste.
 
 ## Segurança
 
@@ -53,4 +53,4 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 |---|---|---|---|
 | D15 | O gateway repassa o segredo de operador às rotas `/lab` no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços | É o pedido de uma pessoa repassado, não uma chamada entre serviços. O ADR 016 registra isso desde 10/12/2026 | Fechada no registro; a troca por assinatura fica para quando o painel sair da bancada |
 
-**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026.
+**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026.
