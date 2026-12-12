@@ -27,6 +27,9 @@ const USUARIOS = {
   beto: { senha: 'lab', tenant: 'burica' },
 };
 
+// As cooperativas que o gateway conhece: token assinado para outra nao entra (divida D3).
+const COOPERATIVAS = new Set(Object.values(USUARIOS).map(u => u.tenant));
+
 // Tokens fixos de bancada: continuam valendo para os comandos dos experimentos e da demo.
 const TOKENS = {
   'tok-alvorada': { tenant: 'alvorada', usuario: 'ana' },
@@ -121,7 +124,7 @@ function identificar(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (token.split('.').length === 3) {
     const claims = jwt.verificar(token, JWT_SEGREDO);
-    return claims ? { tenant: claims.tenant, usuario: claims.sub } : undefined;
+    return claims && COOPERATIVAS.has(claims.tenant) ? { tenant: claims.tenant, usuario: claims.sub } : undefined;
   }
   // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
   return Object.hasOwn(TOKENS, token) ? TOKENS[token] : undefined;
