@@ -41,6 +41,7 @@ O primeiro comando recebe 401; o segundo, as chaves.
 - **Piora:** os comandos dos experimentos ganham `-u operador:bancada-operador`.
 - **Piora:** o segredo trafega a cada pedido, sem cifra. Fora da bancada, o painel precisaria de HTTPS ou não deveria ser publicado.
 - **Piora:** é um segredo só, partilhado: não diz qual pessoa trocou a chave, e não expira.
+- **Fica aberto:** a conferência de origem compara a página com o endereço do próprio pedido. Ela complementa o segredo, não o substitui: com o segredo de bancada, que é público, o painel só serve na máquina de quem estuda. Fora dela, o segredo tem de ser próprio (`../seguranca-enc15.md`, seção 2).
 - **Fica aberto:** a rota interna `/interno/fila`, sem porta publicada, continua sem identidade. É o resto do P1.
 - **Exceção ao ADR 013:** o gateway repassa o segredo de operador às rotas `/lab` da produção e da cobrança, no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços. Aqui vale, porque é o pedido de uma pessoa repassado, e não uma chamada de serviço a serviço. Quem está dentro da rede e não tem o segredo continua recebendo 401 nas rotas `/lab` (`testes/interno.test.js`). Se o painel sair da bancada, o repasse passa a ser assinado como no ADR 013.
 

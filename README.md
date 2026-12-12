@@ -175,7 +175,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 161`, em cerca de 1 minuto.
+**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 162`, em cerca de 1 minuto.
 
 | Arquivo | Confere que |
 |---|---|

@@ -85,9 +85,12 @@ test('troca de chave pedida por outro site', async (t) => {
     });
   }
 
-  await t.test('sem o segredo, a origem não ajuda: 401', async () => {
-    assert.equal((await painel('POST', '/chaves/filtro-app/off', undefined, PAINEL)).status, 401);
-  });
+  // O segredo vem antes da origem: quem não é o operador não descobre nada além do 401.
+  for (const origem of [PAINEL, 'http://outro-site.example']) {
+    await t.test(`sem o segredo, com Origin ${origem === PAINEL ? 'do próprio painel' : origem}, recebe 401`, async () => {
+      assert.equal((await painel('POST', '/chaves/filtro-app/off', undefined, origem)).status, 401);
+    });
+  }
 
   for (const [nome, origem] of [['sem Origin, como o curl', undefined], ['com o Origin do próprio painel', PAINEL]]) {
     await t.test(`${nome}, a troca vale`, async () => {
