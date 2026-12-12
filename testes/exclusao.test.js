@@ -65,7 +65,7 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     "SELECT (SELECT id FROM e) || ' ' || (SELECT id FROM o)")).split(' ').map(Number);
   await consultar('cobranca',
     `WITH t AS (INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) VALUES ('teste-exclusao', ${entrega}, 'T-001', 10, 0.50)) ` +
-    `INSERT INTO evento_processado (evento_id) VALUES (${evento})`);
+    `INSERT INTO evento_processado (evento_id, tenant_id) VALUES (${evento}, 'teste-exclusao')`);
   const processado = () => consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE evento_id = ${evento}`);
 
   await esperarFilaVazia();
@@ -104,7 +104,7 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
   });
 
   // Dívida D6: um erro de digitação não pode parecer sucesso.
-  const SEM_DADO = /RECUSADO.*(identificador|ja foram apagados)/;
+  const SEM_DADO = /RECUSADO: nenhum dado da cooperativa/;
   await t.test('cooperativa sem dado nos dois bancos: recusa antes de pedir a confirmação', async () => {
     const r = excluir(diasAtras(40), 'buricaa\n', 'buricaa');
     assert.notEqual(r.codigo, 0, `o comando tratou um identificador errado como sucesso:\n${r.saida}`);
@@ -124,6 +124,21 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     assert.notEqual(r.codigo, 0, r.saida);
     assert.match(r.saida, SEM_DADO);
   });
+
+  // Os dois bancos não cabem numa transação só: uma falha no meio deixa sobra em um deles (ADR 017).
+  const SOBRAS = {
+    'só uma cota, na produção': ['producao', "INSERT INTO cota (tenant_id, associado, safra, limite_kg) VALUES ('teste-exclusao', 'T-001', '2026', 1000)", 'cota'],
+    'só uma taxa, na cobrança': ['cobranca', "INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) VALUES ('teste-exclusao', 987654, 'T-001', 10, 0.50)", 'taxa'],
+    'só um evento processado, na cobrança': ['cobranca', `INSERT INTO evento_processado (evento_id, tenant_id) VALUES (${evento}, 'teste-exclusao')`, 'evento_processado'],
+  };
+  for (const [sobra, [banco, inserir, tabela]] of Object.entries(SOBRAS)) {
+    await t.test(`sobrou ${sobra}: o comando aceita e termina o trabalho`, async () => {
+      await consultar(banco, inserir);
+      const r = excluir(diasAtras(30), TESTE + '\n');
+      assert.equal(r.codigo, 0, `o comando deixou a sobra no banco:\n${r.saida}`);
+      assert.equal(await consultar(banco, `SELECT count(*) FROM ${tabela} WHERE tenant_id = 'teste-exclusao'`), '0');
+    });
+  }
 
   await t.test('a Alvorada e a Buricá ficam intactas', async () => {
     assert.deepEqual(await contagem('alvorada'), antes.alvorada);

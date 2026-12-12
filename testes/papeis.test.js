@@ -88,3 +88,29 @@ test('permissões dos papéis do banco', async (t) => {
     });
   }
 });
+
+// A política por linha da evento_processado (dívida D7): sem ela, o papel da exclusão, usado à mão,
+// apagaria os eventos processados de todas as cooperativas.
+test('evento processado: cada papel só alcança os da cooperativa da vez', async (t) => {
+  const DOIS = 'evento_id IN (987654330, 987654331)';
+  t.after(() => consultar('cobranca', `DELETE FROM evento_processado WHERE ${DOIS}`));
+  await consultar('cobranca', "INSERT INTO evento_processado (evento_id, tenant_id) VALUES (987654330, 'alvorada'), (987654331, 'burica')");
+  const ver = opcoes => consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE ${DOIS}`, opcoes);
+  const apagar = opcoes => consultar('cobranca', `WITH a AS (DELETE FROM evento_processado WHERE ${DOIS} RETURNING 1) SELECT count(*) FROM a`, opcoes);
+
+  for (const papel of ['app_cobranca', 'operador_exclusao']) {
+    await t.test(`${papel} vê só o da cooperativa da vez, e nenhum sem cooperativa`, async () => {
+      assert.equal(await ver({ papel, tenant: 'burica' }), '1');
+      assert.equal(await ver({ papel }), '0');
+    });
+  }
+  await t.test('a cobrança não grava evento em nome de outra cooperativa', async () => {
+    await assert.rejects(consultar('cobranca', "INSERT INTO evento_processado (evento_id, tenant_id) VALUES (987654331, 'alvorada')",
+      { papel: 'app_cobranca', tenant: 'burica' }), /row-level security/);
+  });
+  await t.test('a exclusão apaga só o da cooperativa da vez', async () => {
+    assert.equal(await apagar({ papel: 'operador_exclusao' }), '0');
+    assert.equal(await apagar({ papel: 'operador_exclusao', tenant: 'burica' }), '1');
+    assert.equal(await ver(), '1', 'o evento da Alvorada sumiu');
+  });
+});
