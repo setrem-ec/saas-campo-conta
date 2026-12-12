@@ -94,7 +94,9 @@ class Coluna {
     if (!caixa) return;
     caixa.replaceChildren(...cotas.map(q => {
       const pct = Math.min(100, Math.round(q.entregue_kg / q.limite_kg * 100));
-      const barra = el('div', { class: 'barra' }, el('span', { style: `width:${pct}%` }));
+      const cheio = el('span');
+      cheio.style.width = `${pct}%`;  // pela propriedade: a politica de conteudo bloqueia o atributo style
+      const barra = el('div', { class: 'barra' }, cheio);
       const outro = q.tenant_id !== this.tenant ? ' vazou' : '';
       return el('div', { class: `cota${outro}` }, el('strong', {}, q.associado),
         el('span', {}, `${kg(q.entregue_kg)} de ${kg(q.limite_kg)}`), barra);
