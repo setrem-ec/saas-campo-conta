@@ -173,6 +173,11 @@ test('rotas /lab sem o segredo de operador', async (t) => {
     await t.test(`${servico}: GET /lab sem segredo recebe 401`, async () => {
       assert.equal((await pedirDentro(servico, '/lab')).status, 401);
     });
+    await t.test(`${servico}: GET /lab com o segredo certo e outro usuário recebe 401 (D4)`, async () => {
+      const segredo = Buffer.from(OPERADOR.authorization.slice(6), 'base64').toString().replace('operador:', 'ana:');
+      const cabecalhos = { authorization: 'Basic ' + Buffer.from(segredo).toString('base64') };
+      assert.equal((await pedirDentro(servico, '/lab', { cabecalhos })).status, 401);
+    });
     await t.test(`${servico}: POST /lab/${chaveDe[servico]}/off sem segredo recebe 401, e a chave não muda`, async () => {
       assert.equal((await pedirDentro(servico, `/lab/${chaveDe[servico]}/off`, { metodo: 'POST' })).status, 401);
       const estado = await pedirDentro(servico, '/lab', { cabecalhos: OPERADOR });

@@ -42,6 +42,13 @@ test('painel do laboratório sem o segredo de operador', async (t) => {
     assert.equal((await painel('GET', '/chaves', basic(SEGREDO_OPERADOR))).status, 200);
   });
 
+  // O segredo certo, mas sem dizer que é o operador (dívida D4). O nome faz parte da credencial (ADR 016).
+  for (const [nome, credencial] of [['outro usuário', `ana:${SEGREDO_OPERADOR}`], ['usuário vazio', `:${SEGREDO_OPERADOR}`], ['só o segredo', SEGREDO_OPERADOR]]) {
+    await t.test(`o segredo certo com ${nome} recebe 401`, async () => {
+      assert.equal((await painel('GET', '/chaves', 'Basic ' + Buffer.from(credencial).toString('base64'))).status, 401);
+    });
+  }
+
   await t.test('a troca recusada não mudou a chave', async () => {
     const r = await painel('GET', '/chaves', basic(SEGREDO_OPERADOR));
     assert.equal(r.status, 200);
