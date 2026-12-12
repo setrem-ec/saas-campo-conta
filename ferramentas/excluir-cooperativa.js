@@ -4,14 +4,15 @@
 //   docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD
 //
 // Apaga cotas, entregas e eventos (banco da producao) e taxas e eventos processados (banco da
-// cobranca). Recusa antes de 30 dias do encerramento do contrato e pede o nome da cooperativa
-// para confirmar. Conecta com o papel operador_exclusao, que so le e apaga, e diz ao banco qual e
+// cobranca). Recusa antes de 30 dias do encerramento do contrato e quando nao ha dado da cooperativa,
+// e pede o identificador dela para confirmar. Conecta com o papel operador_exclusao, que so le e apaga, e diz ao banco qual e
 // a cooperativa da vez: a politica por linha nao deixa apagar linha de outra.
 const readline = require('readline');
 const { Client } = require('pg');
 
 const PRAZO_DIAS = 30;
 const DIA_MS = 24 * 60 * 60 * 1000;
+const TABELAS = { producao: ['entrega', 'cota', 'outbox'], cobranca: ['taxa'] };
 
 function recusar(motivo) {
   console.error(`RECUSADO: ${motivo}. Nada foi apagado.`);
@@ -41,6 +42,18 @@ async function abrir(banco, cooperativa) {
   return cliente;
 }
 
+// Sobrou linha em qualquer tabela, ha o que apagar: e assim que uma exclusao pela metade se completa.
+async function temDado(cooperativa) {
+  for (const [banco, tabelas] of Object.entries(TABELAS)) {
+    const cliente = await abrir(banco, cooperativa);
+    try {
+      for (const tabela of tabelas)
+        if ((await cliente.query(`SELECT 1 FROM ${tabela} WHERE tenant_id = $1 LIMIT 1`, [cooperativa])).rowCount) return true;
+    } finally { await cliente.end(); }
+  }
+  return false;
+}
+
 async function main() {
   const [cooperativa, opcao, encerramento] = process.argv.slice(2);
   if (!cooperativa || opcao !== '--encerramento' || !encerramento) recusar('use: node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD');
@@ -50,8 +63,9 @@ async function main() {
     const liberada = new Date(Date.parse(encerramento) + PRAZO_DIAS * DIA_MS).toISOString().slice(0, 10);
     recusar(`o contrato acabou ha ${dias} dia(s); a exclusao so pode ser feita ${PRAZO_DIAS} dias depois do encerramento, a partir de ${liberada}`);
   }
+  if (!await temDado(cooperativa)) recusar(`nenhum dado da cooperativa "${cooperativa}" nos dois bancos: confira o identificador, ou os dados ja foram apagados`);
   console.log(`Isto apaga TODOS os dados da cooperativa "${cooperativa}" nos dois bancos, sem volta.`);
-  if (await perguntar('Para confirmar, digite o nome da cooperativa: ') !== cooperativa) recusar('o nome digitado nao confere');
+  if (await perguntar('Para confirmar, digite o identificador da cooperativa, como no comando: ') !== cooperativa) recusar('o identificador digitado nao confere');
 
   // Os dois bancos nao cabem numa transacao so. A da cobranca confirma primeiro: se a da producao
   // falhar depois, os eventos continuam la, e rodar o comando de novo termina o trabalho.
