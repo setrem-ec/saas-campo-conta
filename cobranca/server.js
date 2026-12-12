@@ -39,7 +39,7 @@ async function processarEvento(evento) {
   return comTenant(tenant, async c => {
     if (chaves.idempotencia === 'on') {
       const novo = await c.query(
-        'INSERT INTO evento_processado (evento_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING evento_id', [id]);
+        'INSERT INTO evento_processado (evento_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING evento_id', [id, tenant]);
       if (novo.rowCount === 0) return { duplicado: true }; // ja vi este evento: confirmo e nao cobro de novo
     }
     const valor = emReais(taxaEmCentavos(kg));  // a regra mora em taxa.js

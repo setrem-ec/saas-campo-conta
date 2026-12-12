@@ -12,7 +12,7 @@ const { Client } = require('pg');
 
 const PRAZO_DIAS = 30;
 const DIA_MS = 24 * 60 * 60 * 1000;
-const TABELAS = { producao: ['entrega', 'cota', 'outbox'], cobranca: ['taxa'] };
+const TABELAS = { producao: ['entrega', 'cota', 'outbox'], cobranca: ['taxa', 'evento_processado'] };
 
 function recusar(motivo) {
   console.error(`RECUSADO: ${motivo}. Nada foi apagado.`);
@@ -73,11 +73,10 @@ async function main() {
   const cobranca = await abrir('cobranca', cooperativa);
   try {
     const apagar = async (cliente, tabela) => (await cliente.query(`DELETE FROM ${tabela} WHERE tenant_id = $1`, [cooperativa])).rowCount;
-    const eventos = (await producao.query('DELETE FROM outbox WHERE tenant_id = $1 RETURNING id', [cooperativa])).rows.map(e => e.id);
-    const feito = { entregas: await apagar(producao, 'entrega'), cotas: await apagar(producao, 'cota'), eventos: eventos.length };
-    feito.taxas = await apagar(cobranca, 'taxa');
-    // evento_processado nao tem tenant: sai pelo numero dos eventos da cooperativa.
-    feito.eventos_processados = (await cobranca.query('DELETE FROM evento_processado WHERE evento_id = ANY($1::bigint[])', [eventos])).rowCount;
+    const feito = {
+      entregas: await apagar(producao, 'entrega'), cotas: await apagar(producao, 'cota'), eventos: await apagar(producao, 'outbox'),
+      taxas: await apagar(cobranca, 'taxa'), eventos_processados: await apagar(cobranca, 'evento_processado'),
+    };
     await cobranca.query('COMMIT');
     await producao.query('COMMIT');
     console.log(`Apagado da cooperativa "${cooperativa}": ${JSON.stringify(feito)}`);
