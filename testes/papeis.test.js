@@ -26,6 +26,7 @@ const PAPEIS = [
     naoPode: [
       'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', EVENTO,
       "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
+      "UPDATE outbox SET tipo = 'X' WHERE false", 'UPDATE outbox SET criado_em = now() WHERE false',
       'DELETE FROM outbox WHERE false',
     ],
   },
@@ -56,7 +57,10 @@ const PAPEIS = [
   {
     banco: 'cobranca', papel: 'operador_exclusao', quem: 'a exclusão, no banco da cobrança,',
     pode: ['DELETE FROM taxa WHERE false', 'DELETE FROM evento_processado WHERE false'],
-    naoPode: [TAXA, PROCESSADO, 'UPDATE taxa SET valor = 0 WHERE false'],
+    naoPode: [
+      TAXA, PROCESSADO, 'UPDATE taxa SET valor = 0 WHERE false',
+      'UPDATE evento_processado SET processado_em = now() WHERE false',
+    ],
   },
 ];
 
@@ -73,12 +77,14 @@ test('permissões dos papéis do banco', async (t) => {
     });
   }
 
-  // Superusuário e quem tem BYPASSRLS ignoram a política por linha, e nenhum GRANT mostra isso.
+  // Superusuário, quem tem BYPASSRLS e o dono da tabela ignoram a política por linha, e nenhum GRANT mostra isso.
   for (const [banco, papeis] of [['producao', 3], ['cobranca', 2]]) {
     await t.test(`no banco ${banco}, nenhum papel do sistema ignora a política por linha`, async () => {
       const doSistema = "rolname IN ('app_producao', 'app_relay', 'app_cobranca', 'operador_exclusao')";
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema}`), String(papeis));
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema} AND (rolsuper OR rolbypassrls)`), '0');
+      assert.equal(await consultar(banco, `SELECT count(*) FROM pg_tables JOIN pg_roles ON rolname = tableowner WHERE ${doSistema}`), '0',
+        'um papel do sistema é dono de tabela');
     });
   }
 });
