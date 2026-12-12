@@ -12,6 +12,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
+const { consultar } = require('./banco');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 
@@ -119,6 +120,35 @@ test('chamada interna sem assinatura válida', async (t) => {
     });
     assert.equal(r.status, 401);
   });
+});
+
+// A assinatura prova quem mandou, não que o evento está certo: a rota confere também o contrato
+// (cobranca/evento.js). Nos dois casos, só o campo dito no nome está errado; sem a conferência,
+// o banco aceitaria a linha e a taxa nasceria. O código da recusa não é conferido aqui.
+test('evento assinado, mas fora do contrato', async (t) => {
+  const certo = JSON.parse(EVENTO_FORJADO);
+  const CASOS = [
+    ['de outro tipo', { ...certo, id: 987654322, tipo: 'OutroEvento', payload: { ...certo.payload, entrega_id: 987655 } }],
+    ['com o associado vazio', { ...certo, id: 987654323, payload: { ...certo.payload, entrega_id: 987656, associado: '' } }],
+  ];
+  // Se a cobrança aceitar o evento, o teste falha e tira o que ela gravou: a próxima execução começa limpa.
+  t.after(async () => {
+    await consultar('cobranca', 'DELETE FROM taxa WHERE entrega_id IN (987655, 987656)');
+    await consultar('cobranca', 'DELETE FROM evento_processado WHERE evento_id IN (987654322, 987654323)');
+  });
+  for (const [nome, evento] of CASOS) {
+    await t.test(`evento ${nome} é recusado e não vira taxa`, async () => {
+      const corpo = JSON.stringify(evento);
+      const r = await pedirDentro('cobranca', '/eventos', {
+        metodo: 'POST', corpo, cabecalhos: { 'x-assinatura': assinar(SEGREDO_EVENTOS, corpo) },
+      });
+      assert.ok(r.status >= 400, `a cobrança aceitou o evento ${nome}: ${r.status} ${JSON.stringify(r.corpo)}`);
+      assert.notEqual(r.status, 401, 'a recusa veio da assinatura, e não do contrato: o teste não prova nada');
+      assert.equal(await consultar('cobranca', `SELECT count(*) FROM taxa WHERE entrega_id = ${evento.payload.entrega_id}`), '0');
+      assert.equal(await consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE evento_id = ${evento.id}`), '0',
+        'o evento recusado ficou marcado como processado');
+    });
+  }
 });
 
 // Robustez por dentro da rede. Estes pedidos não têm assinatura, e não podem derrubar o serviço.

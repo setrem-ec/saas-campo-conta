@@ -149,7 +149,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Login de verdade.** O login é de bancada, com senha em texto no código (ADR 014).
 - **Broker de mensagens.** A fila é a tabela `outbox`, porque há um produtor e um consumidor. Quando trocar por um broker é decisão de arquitetura (`aula/enc11/o-que-e-microsservico.md`); operar um broker gerenciado é assunto de Cloud Computing.
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
-- **A suíte completa.** Falta, por exemplo, o teste de ponta a ponta de uma entrega que vira taxa (`docs/plano-de-testes.md`).
+- **A suíte completa.** Falta, por exemplo, o teste do filtro do código sozinho, com a política do banco desligada (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
 - **Segredos de verdade.** Os segredos (`JWT_SEGREDO`, `SEGREDO_GATEWAY`, `SEGREDO_EVENTOS`, `SEGREDO_OPERADOR`) têm valor de bancada no `compose.yaml`, e esse valor está neste repositório público. **Não publique o sistema como está:** com o segredo do JWT conhecido, qualquer pessoa monta um token de qualquer cooperativa. Num deploy, use `${JWT_SEGREDO:?defina JWT_SEGREDO}` no lugar de `${JWT_SEGREDO:-bancada-jwt}`, com o valor num `.env` fora do git. Detalhe em `docs/seguranca-enc15.md`, seção 2.
 
@@ -175,20 +175,22 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** dez arquivos, um por pergunta. O esperado é `pass 117`, em cerca de 40 segundos.
+**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 142`, em cerca de 1 minuto.
 
 | Arquivo | Confere que |
 |---|---|
+| entrega vira taxa | o fluxo inteiro funciona: login, entrega, cota, taxa e relatório |
 | isolamento | uma cooperativa não vê a entrega da outra |
 | integração | cada defesa segura sozinha: a política do banco sem o filtro do código; a cobrança com o mesmo evento duas vezes |
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
 | login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401 (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
-| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço |
+| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, não vira taxa |
 | painel | o painel do laboratório recusa quem não manda o segredo de operador |
 | outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
-| exclusão | o comando de operador recusa antes de 30 dias e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
+| exclusão | o comando de operador recusa antes de 30 dias, com data inválida e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
+| papéis | cada papel do banco faz só o que precisa (ADRs 002, 015 e 017) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -202,7 +204,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Cada execução registra sete entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
+Cada execução registra oito entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
 A decisão do pipeline está em `docs/adr/011-a-suite-roda-a-cada-push.md`; o que tem teste e o que falta, em `docs/plano-de-testes.md`.
 

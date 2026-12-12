@@ -43,9 +43,9 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 
 | # | O que é | Por que ficou | Quando volta |
 |---|---|---|---|
-| D12 | A recusa com data inválida e o limite exato de 30 dias da exclusão não têm teste; o teste usa 10 e 40 dias | O comportamento foi conferido no aceite; falta o teste que o prenda | Depois de 17/12 |
-| D13 | Nenhum teste manda à cobrança um evento fora do contrato, assinado. Se a cobrança deixasse de conferir o contrato, nada ficaria vermelho | O teste de contrato confere a regra, não o uso dela pela rota | Depois de 17/12 |
-| D14 | As permissões dos papéis do banco (relay, produção, exclusão) não têm teste próprio | A suíte prova o efeito pela porta do gateway e pelo comando | Depois de 17/12 |
+| D12 | A recusa com data inválida e o limite exato de 30 dias da exclusão não têm teste; o teste usa 10 e 40 dias | O comportamento foi conferido no aceite; falta o teste que o prenda | **Fechada** em 12/12/2026: `testes/exclusao.test.js` confere 29 e 30 dias, data que não existe e data em outro formato |
+| D13 | Nenhum teste manda à cobrança um evento fora do contrato, assinado. Se a cobrança deixasse de conferir o contrato, nada ficaria vermelho | O teste de contrato confere a regra, não o uso dela pela rota | **Fechada** em 12/12/2026: `testes/interno.test.js` manda dois eventos assinados fora do contrato, e nenhum vira taxa |
+| D14 | As permissões dos papéis do banco (relay, produção, exclusão) não têm teste próprio | A suíte prova o efeito pela porta do gateway e pelo comando | **Fechada** em 12/12/2026: `testes/papeis.test.js` confere o que cada papel pode e o que não pode |
 
 ## Registro
 
@@ -53,4 +53,4 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 |---|---|---|---|
 | D15 | O gateway repassa o segredo de operador às rotas `/lab` no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços | É o pedido de uma pessoa repassado, não uma chamada entre serviços. O ADR 016 registra isso desde 10/12/2026 | Fechada no registro; a troca por assinatura fica para quando o painel sair da bancada |
 
-**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026.
+**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026. 12/12/2026: D12, D13 e D14 fechadas, só com testes.

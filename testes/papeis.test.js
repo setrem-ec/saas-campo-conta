@@ -1,0 +1,84 @@
+// O que cada papel do banco pode fazer (init.sql dos dois serviços; ADRs 002, 015 e 017).
+// Os outros testes provam o efeito pela porta do gateway. Este prova a permissão: se um GRANT a
+// mais entrar no init.sql, nada quebra para quem usa o produto, e só este teste fica vermelho.
+//
+// Como rodar, com o sistema no ar (docker compose up -d --build --wait):
+//   node --test --test-concurrency=1
+// O teste consulta os bancos com cada papel (testes/banco.js).
+//
+// Efeito de cada execução: nenhum. Toda escrita daqui leva "WHERE false": o banco confere a
+// permissão antes de procurar linha, e nenhuma linha muda nem se a permissão existir.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { consultar } = require('./banco');
+
+const COTA = "INSERT INTO cota (tenant_id, associado, safra, limite_kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
+const ENTREGA = "INSERT INTO entrega (tenant_id, associado, safra, kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
+const EVENTO = "INSERT INTO outbox (tipo, tenant_id, payload) SELECT 'X', 'alvorada', '{}' WHERE false";
+const TAXA = "INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) SELECT 'alvorada', 1, 'X', 1, 1 WHERE false";
+const PROCESSADO = 'INSERT INTO evento_processado (evento_id) SELECT 1 WHERE false';
+
+// "pode" é o controle: sem ele, um papel que nem conecta passaria por bem protegido.
+const PAPEIS = [
+  {
+    banco: 'producao', papel: 'app_relay', quem: 'o relay',
+    pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false'],
+    naoPode: [
+      'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', EVENTO,
+      "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
+      'DELETE FROM outbox WHERE false',
+    ],
+  },
+  {
+    banco: 'producao', papel: 'app_producao', quem: 'a produção',
+    pode: ['UPDATE cota SET entregue_kg = 0 WHERE false', ENTREGA, EVENTO],
+    naoPode: [
+      'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false',
+      'UPDATE outbox SET enviado_em = now() WHERE false',
+    ],
+  },
+  {
+    banco: 'cobranca', papel: 'app_cobranca', quem: 'a cobrança',
+    pode: [TAXA, PROCESSADO],
+    naoPode: [
+      'UPDATE taxa SET valor = 0 WHERE false', 'DELETE FROM taxa WHERE false',
+      'DELETE FROM evento_processado WHERE false',
+    ],
+  },
+  {
+    banco: 'producao', papel: 'operador_exclusao', quem: 'a exclusão, no banco da produção,',
+    pode: ['DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false'],
+    naoPode: [
+      COTA, ENTREGA, EVENTO, 'UPDATE cota SET limite_kg = 1 WHERE false',
+      'UPDATE entrega SET kg = 1 WHERE false', 'UPDATE outbox SET enviado_em = now() WHERE false',
+    ],
+  },
+  {
+    banco: 'cobranca', papel: 'operador_exclusao', quem: 'a exclusão, no banco da cobrança,',
+    pode: ['DELETE FROM taxa WHERE false', 'DELETE FROM evento_processado WHERE false'],
+    naoPode: [TAXA, PROCESSADO, 'UPDATE taxa SET valor = 0 WHERE false'],
+  },
+];
+
+test('permissões dos papéis do banco', async (t) => {
+  for (const { banco, papel, quem, pode, naoPode } of PAPEIS) {
+    await t.test(`${quem} faz o que precisa`, async () => {
+      for (const sql of pode) await assert.doesNotReject(consultar(banco, sql, { papel }), `${papel} devia poder: ${sql}`);
+    });
+
+    await t.test(`${quem} não faz nada além disso`, async () => {
+      for (const sql of naoPode) {
+        await assert.rejects(consultar(banco, sql, { papel }), /permission denied/, `${papel} não devia poder: ${sql}`);
+      }
+    });
+  }
+
+  // Superusuário e quem tem BYPASSRLS ignoram a política por linha, e nenhum GRANT mostra isso.
+  for (const [banco, papeis] of [['producao', 3], ['cobranca', 2]]) {
+    await t.test(`no banco ${banco}, nenhum papel do sistema ignora a política por linha`, async () => {
+      const doSistema = "rolname IN ('app_producao', 'app_relay', 'app_cobranca', 'operador_exclusao')";
+      assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema}`), String(papeis));
+      assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema} AND (rolsuper OR rolbypassrls)`), '0');
+    });
+  }
+});
