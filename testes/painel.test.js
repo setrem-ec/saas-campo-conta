@@ -19,7 +19,7 @@ async function painel(metodo, caminho, authorization, origem) {
     method: metodo, signal: AbortSignal.timeout(5000),
     headers: { ...(authorization && { authorization }), ...(origem && { origin: origem }) },
   });
-  return { status: r.status, pedeSenha: r.headers.get('www-authenticate'), corpo: await r.json().catch(() => null) };
+  return { status: r.status, pedeSenha: r.headers.get('www-authenticate'), politica: r.headers.get('content-security-policy'), corpo: await r.json().catch(() => null) };
 }
 
 const ROTAS = [['GET', '/chaves'], ['POST', '/chaves/filtro-app/off'], ['GET', '/fila'], ['GET', '/limite']];
@@ -54,6 +54,17 @@ test('painel do laboratório sem o segredo de operador', async (t) => {
     assert.equal(r.status, 200);
     assert.equal(r.corpo['filtro-app'], 'on', `a chave filtro-app mudou sem o segredo: ${JSON.stringify(r.corpo)}`);
   });
+});
+
+// Dívida D2: o painel só devolve dados; nada dele se abre num quadro nem carrega conteúdo.
+test('cabeçalhos de segurança do painel', async (t) => {
+  for (const [nome, caminho, credencial] of [['200', '/chaves', basic(SEGREDO_OPERADOR)], ['401', '/chaves', undefined], ['404', '/nao-existe', basic(SEGREDO_OPERADOR)]]) {
+    await t.test(`na resposta ${nome}`, async () => {
+      const r = await painel('GET', caminho, credencial);
+      assert.equal(String(r.status), nome);
+      assert.equal(r.politica, "default-src 'none'; frame-ancestors 'none'");
+    });
+  }
 });
 
 // O navegador guarda a senha do painel e a manda sozinho, até num pedido feito por outra página.

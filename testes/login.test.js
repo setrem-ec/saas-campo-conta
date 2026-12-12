@@ -127,6 +127,15 @@ test('tela', async (t) => {
       assert.equal(r.status, 200);
       assert.ok(r.cabecalhos.get('content-type').startsWith(tipo));
     });
+    // Dívida D2: só arquivo do próprio endereço, e nunca dentro de um quadro de outro site.
+    await t.test(`GET ${caminho} traz os cabeçalhos de segurança`, async () => {
+      const { cabecalhos } = await pedir('GET', caminho);
+      const politica = (cabecalhos.get('content-security-policy') || '').split(';').map(regra => regra.trim());
+      assert.ok(politica.includes("default-src 'self'"), `política: ${politica}`);
+      assert.ok(politica.includes("frame-ancestors 'none'"), `política: ${politica}`);
+      assert.ok(!politica.join().includes('unsafe'), `a política abre exceção: ${politica}`);
+      assert.equal(cabecalhos.get('x-content-type-options'), 'nosniff');
+    });
   }
   await t.test('o resto da pasta do gateway não é servido', async () => {
     assert.equal((await pedir('GET', '/server.js')).status, 401);
