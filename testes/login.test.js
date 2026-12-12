@@ -84,6 +84,9 @@ test('JWT', async (t) => {
     'prazo em texto': forjar(claimsDe({ exp: String(agora() + 60) })),
     'de outro emissor': forjar(claimsDe({ iss: 'outro' })),
     'sem tenant': forjar(claimsDe({ tenant: undefined })),
+    // Assinatura, prazo e emissor certos: só a cooperativa não existe (dívida D3).
+    'de cooperativa que não existe': forjar(claimsDe({ tenant: 'fantasma' })),
+    'de cooperativa com nome herdado do JavaScript': forjar(claimsDe({ tenant: 'constructor' })),
     'usuário que não é texto': forjar(claimsDe({ sub: 1 })),
     'assinatura certa, com outro alg no cabeçalho': forjar(claimsDe(), { cabecalho: { alg: 'none', typ: 'JWT' } }),
     'alg none, sem assinatura': b64({ alg: 'none' }) + '.' + b64(claimsDe()) + '.',
