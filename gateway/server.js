@@ -228,11 +228,15 @@ const DONO = { 'limite-tenant': null, 'filtro-app': PRODUCAO, 'relay-duplica': P
 const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');
 // O painel repassa o segredo as rotas /lab da producao e da cobranca, que tambem o pedem.
 const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + SEGREDO_OPERADOR).toString('base64') };
+// O navegador manda a senha guardada ate num pedido feito por pagina de outro site; o Origin diz de
+// que pagina o pedido saiu. Sem Origin e o curl: segue (divida D1).
+const deOutroSite = req => req.headers.origin !== undefined && req.headers.origin !== 'http://' + req.headers.host;
 
 http.createServer(async (req, res) => {
   const url = lerUrl(req);
   if (!url) return responder(res, 400, { erro: 'endereco invalido' });
   if (!operadorConfere(req, res, SEGREDO_OPERADOR)) return;
+  if (req.method !== 'GET' && deOutroSite(req)) return responder(res, 403, { erro: 'troca pedida por outro site' });
   const caminho = url.pathname;
   try {
     if (caminho === '/fila') {
