@@ -98,7 +98,7 @@ Desde 06/12/2026, o teste de contrato (`cobranca/testes/contrato-evento.test.js`
 
 A suíte roda a cada push (ADR 011), em dois andares:
 - **Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede (`pass 29`).
-- **Com o sistema no ar:** doze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 142`). A lista está no `README.md`, em "Rodar os testes".
+- **Com o sistema no ar:** doze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 161`). A lista está no `README.md`, em "Rodar os testes".
 
 O primeiro teste automatizado foi o de isolamento entre tenants (`testes/isolamento.test.js`), em 12/11/2026. Até então, tudo era conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. O que falta testar está em `plano-de-testes.md`.
 

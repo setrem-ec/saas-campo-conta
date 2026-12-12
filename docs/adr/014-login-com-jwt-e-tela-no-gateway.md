@@ -15,6 +15,7 @@ O gateway troca usuário e senha por um JWT assinado por ele, com o tenant dentr
 - O token da tela vive na memória da página. Recarregar pede login de novo.
 - Os tokens fixos `tok-alvorada` e `tok-burica` continuam valendo, para os comandos da demo e dos experimentos.
 - O painel do laboratório (8081) fica fora da tela: não faz parte do produto.
+- Desde 12/12/2026, a tela vai com política de conteúdo: só carrega arquivo do próprio endereço e não abre dentro de outro site (dívida D2). Por isso, estilo e script ficam em arquivo, nunca escritos no HTML.
 
 ## Alternativas descartadas
 
@@ -31,4 +32,4 @@ O gateway troca usuário e senha por um JWT assinado por ele, com o tenant dentr
 - **Piora:** `POST /login` lê até 1.000 bytes de quem não tem token. Um corpo enviado devagar prende a conexão até o Node desistir, em 5 minutos.
 - **Piora:** os tokens fixos continuam sendo um atalho sem prazo.
 - **Piora:** a tela consulta o gateway a cada 2 segundos, por coluna, e ocupa uma vaga do limite da cooperativa (ADR 012). Feche a tela antes de rodar a suíte.
-- **Piora:** a tela não tem teste automático. Foi conferida no navegador em 03/12/2026.
+- **Piora:** o que a tela mostra não tem teste automático; a suíte só confere que os três arquivos abrem e os cabeçalhos deles. Foi conferida no navegador em 03/12/2026 e em 12/12/2026.
