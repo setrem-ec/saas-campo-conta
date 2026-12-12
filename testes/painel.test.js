@@ -6,7 +6,7 @@
 // Como rodar, com o sistema no ar (docker compose up -d --build --wait):
 //   node --test --test-concurrency=1
 //
-// Efeito de cada execução: nenhum. As trocas de chave daqui são recusadas.
+// Efeito de cada execução: nenhum. As trocas de chave daqui são recusadas ou desfeitas no fim.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -14,9 +14,10 @@ const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
 const SEGREDO_OPERADOR = process.env.SEGREDO_OPERADOR || 'bancada-operador';  // o valor de bancada do compose.yaml
 const basic = senha => 'Basic ' + Buffer.from('operador:' + senha).toString('base64');
 
-async function painel(metodo, caminho, authorization) {
+async function painel(metodo, caminho, authorization, origem) {
   const r = await fetch(PAINEL + caminho, {
-    method: metodo, headers: authorization ? { authorization } : {}, signal: AbortSignal.timeout(5000),
+    method: metodo, signal: AbortSignal.timeout(5000),
+    headers: { ...(authorization && { authorization }), ...(origem && { origin: origem }) },
   });
   return { status: r.status, pedeSenha: r.headers.get('www-authenticate'), corpo: await r.json().catch(() => null) };
 }
@@ -46,4 +47,36 @@ test('painel do laboratório sem o segredo de operador', async (t) => {
     assert.equal(r.status, 200);
     assert.equal(r.corpo['filtro-app'], 'on', `a chave filtro-app mudou sem o segredo: ${JSON.stringify(r.corpo)}`);
   });
+});
+
+// O navegador guarda a senha do painel e a manda sozinho, até num pedido feito por outra página.
+// O cabeçalho Origin diz de que página o pedido saiu; o curl não o manda (dívida D1).
+test('troca de chave pedida por outro site', async (t) => {
+  const operador = basic(SEGREDO_OPERADOR);
+  const estado = async chave => (await painel('GET', '/chaves', operador)).corpo[chave];
+  t.after(async () => {
+    await painel('POST', '/chaves/filtro-app/on', operador);
+    await painel('POST', '/chaves/relay-duplica/off', operador);
+  });
+
+  for (const origem of ['http://outro-site.example', 'http://localhost:9999', 'null']) {
+    await t.test(`com Origin ${origem} e o segredo certo, recebe 403, e a chave não muda`, async () => {
+      const r = await painel('POST', '/chaves/filtro-app/off', operador, origem);
+      assert.equal(await estado('filtro-app'), 'on', 'a página de outro site desligou uma defesa');
+      assert.equal(r.status, 403);
+    });
+  }
+
+  await t.test('sem o segredo, a origem não ajuda: 401', async () => {
+    assert.equal((await painel('POST', '/chaves/filtro-app/off', undefined, PAINEL)).status, 401);
+  });
+
+  for (const [nome, origem] of [['sem Origin, como o curl', undefined], ['com o Origin do próprio painel', PAINEL]]) {
+    await t.test(`${nome}, a troca vale`, async () => {
+      assert.equal((await painel('POST', '/chaves/relay-duplica/on', operador, origem)).status, 200);
+      assert.equal(await estado('relay-duplica'), 'on');
+      assert.equal((await painel('POST', '/chaves/relay-duplica/off', operador, origem)).status, 200);
+      assert.equal(await estado('relay-duplica'), 'off');
+    });
+  }
 });
