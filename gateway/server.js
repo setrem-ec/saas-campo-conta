@@ -138,9 +138,12 @@ async function login(req, res) {
   let pedido = null;
   try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* corpo invalido ou cortado: 401 abaixo */ }
   const { usuario, senha } = pedido || {};
-  const confere = typeof usuario === 'string' && typeof senha === 'string'
-    && Object.hasOwn(USUARIOS, usuario) && USUARIOS[usuario].senha === senha;
-  if (!confere) return responder(res, 401, { erro: 'usuario ou senha invalidos' });
+  const existe = typeof usuario === 'string' && Object.hasOwn(USUARIOS, usuario);
+  if (!existe || typeof senha !== 'string' || USUARIOS[usuario].senha !== senha) {
+    // O texto digitado nao vai ao log: pode trazer quebra de linha, ou a senha no campo errado (divida D5).
+    log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);
+    return responder(res, 401, { erro: 'usuario ou senha invalidos' });
+  }
   const { tenant } = USUARIOS[usuario];
   log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
   responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
