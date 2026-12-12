@@ -16,7 +16,7 @@ const COTA = "INSERT INTO cota (tenant_id, associado, safra, limite_kg) SELECT '
 const ENTREGA = "INSERT INTO entrega (tenant_id, associado, safra, kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
 const EVENTO = "INSERT INTO outbox (tipo, tenant_id, payload) SELECT 'X', 'alvorada', '{}' WHERE false";
 const TAXA = "INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) SELECT 'alvorada', 1, 'X', 1, 1 WHERE false";
-const PROCESSADO = 'INSERT INTO evento_processado (evento_id) SELECT 1 WHERE false';
+const PROCESSADO = "INSERT INTO evento_processado (evento_id, tenant_id) SELECT 1, 'alvorada' WHERE false";
 
 // "pode" é o controle: sem ele, um papel que nem conecta passaria por bem protegido.
 const PAPEIS = [
