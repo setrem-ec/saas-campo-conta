@@ -1,7 +1,7 @@
 // Exclusão dos dados de uma cooperativa que encerrou o contrato (docs/lgpd.md; decisão do dono
 // do produto, 07/12/2026). É um comando de operador, sem rota HTTP:
 //   docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD
-// Recusa antes de 30 dias do encerramento, pede o nome da cooperativa para confirmar e apaga
+// Recusa antes de 30 dias do encerramento e cooperativa sem dado, pede o identificador para confirmar e apaga
 // cotas, entregas, eventos e taxas da cooperativa nos dois bancos.
 //
 // O teste não apaga a Alvorada nem a Buricá: os outros testes e os experimentos precisam delas.
@@ -22,12 +22,12 @@ const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
 const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64') };
 const TESTE = 'teste-exclusao';  // a cooperativa só de teste
 
-// Roda o comando de exclusão. "resposta" é o que o operador digita quando o comando pede o nome.
-function excluir(encerramento, resposta = '') {
+// Roda o comando de exclusão. "resposta" é o que o operador digita quando o comando pede o identificador.
+function excluir(encerramento, resposta = '', cooperativa = TESTE) {
   const [programa, argumentos] = DENTRO
     ? ['node', ['/app/ferramentas/excluir-cooperativa.js']]
     : ['docker', ['compose', 'run', '--rm', '-T', 'ferramentas', 'node', 'excluir-cooperativa.js']];
-  const r = spawnSync(programa, [...argumentos, TESTE, '--encerramento', encerramento],
+  const r = spawnSync(programa, [...argumentos, cooperativa, '--encerramento', encerramento],
     { input: resposta, encoding: 'utf8', timeout: 60000 });
   return { codigo: r.status, saida: (r.stdout || '') + (r.stderr || '') };
 }
@@ -93,20 +93,36 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     });
   }
 
-  await t.test('sem o nome da cooperativa para confirmar, recusa, e nada é apagado', async () => {
+  await t.test('sem o identificador da cooperativa para confirmar, recusa, e nada é apagado', async () => {
     for (const resposta of ['', 'burica\n']) {
       const r = excluir(diasAtras(40), resposta);
       assert.notEqual(r.codigo, 0, `o comando apagou com a confirmação "${resposta.trim()}":\n${r.saida}`);
-      assert.match(r.saida, /RECUSADO.*nome/, `a recusa não disse o motivo:\n${r.saida}`);
+      assert.match(r.saida, /RECUSADO.*identificador/, `a recusa não disse o motivo:\n${r.saida}`);
+      assert.doesNotMatch(r.saida, /nome/, `o comando ainda pede o nome:\n${r.saida}`);  // dívida D9
       assert.deepEqual(await contagem(TESTE), antes.teste);
     }
   });
 
-  await t.test('a 30 dias do encerramento, com o nome confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
+  // Dívida D6: um erro de digitação não pode parecer sucesso.
+  const SEM_DADO = /RECUSADO.*(identificador|ja foram apagados)/;
+  await t.test('cooperativa sem dado nos dois bancos: recusa antes de pedir a confirmação', async () => {
+    const r = excluir(diasAtras(40), 'buricaa\n', 'buricaa');
+    assert.notEqual(r.codigo, 0, `o comando tratou um identificador errado como sucesso:\n${r.saida}`);
+    assert.match(r.saida, SEM_DADO);
+    assert.doesNotMatch(r.saida, /Para confirmar/);
+  });
+
+  await t.test('a 30 dias do encerramento, com o identificador confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
     const r = excluir(diasAtras(30), TESTE + '\n');
     assert.equal(r.codigo, 0, `o comando não apagou:\n${r.saida}`);
     assert.deepEqual(await contagem(TESTE), { cota: 0, entrega: 0, outbox: 0, taxa: 0 });
     assert.equal(await processado(), '0', 'o evento processado da cooperativa ficou no banco da cobrança');
+  });
+
+  await t.test('de novo, com tudo já apagado, recusa', async () => {
+    const r = excluir(diasAtras(30), TESTE + '\n');
+    assert.notEqual(r.codigo, 0, r.saida);
+    assert.match(r.saida, SEM_DADO);
   });
 
   await t.test('a Alvorada e a Buricá ficam intactas', async () => {
