@@ -70,6 +70,38 @@ test('login', async (t) => {
   });
 });
 
+// Dívida D5. A espera é de verdade (1 minuto no padrão): este teste bloqueia o beto, confere a ana
+// e só termina quando o beto volta a entrar, para não atrapalhar o teste seguinte.
+test('limite de senha errada', async (t) => {
+  const ERROS = 5;
+  const errar = async (usuario, vezes) => {
+    for (let i = 1; i <= vezes; i++) assert.equal((await entrar(usuario, 'errada')).status, 401, `erro ${i} do ${usuario}`);
+  };
+
+  await t.test('depois de 5 erros seguidos, nem a senha certa entra, e a resposta diz quanto falta', async () => {
+    assert.equal((await entrar('beto', 'lab')).status, 200);
+    await errar('beto', ERROS);
+    const r = await entrar('beto', 'lab');
+    assert.equal(r.status, 429);
+    assert.equal(r.dados.token, undefined);
+    assert.ok(r.dados.espere_s > 50 && r.dados.espere_s <= 60, `espere_s: ${r.dados.espere_s}`);
+    assert.equal(r.cabecalhos.get('retry-after'), String(r.dados.espere_s));
+  });
+
+  await t.test('o beto em espera não trava a ana', async () => {
+    assert.equal((await entrar('ana', 'lab')).status, 200);
+  });
+
+  await t.test('tentar durante a espera não a aumenta, e depois dela a conta recomeça do zero', async () => {
+    const recusa = await entrar('beto', 'errada');
+    assert.equal(recusa.status, 429);
+    const { espere_s } = recusa.dados;
+    await new Promise(r => setTimeout(r, espere_s * 1000 + 200));
+    await errar('beto', 1);
+    assert.equal((await entrar('beto', 'lab')).status, 200);
+  });
+});
+
 test('JWT', async (t) => {
   await t.test('o token bem formado, feito por este teste, é aceito', async () => {
     assert.equal((await pedir('GET', '/eu', { token: forjar(claimsDe()) })).status, 200);
