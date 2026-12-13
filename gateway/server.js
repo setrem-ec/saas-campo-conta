@@ -79,6 +79,13 @@ const FAIXAS = {
   pesada: { max: inteiro('MAX_PESADAS', 8, 1),      fila: inteiro('FILA_PESADAS', 64) },
 };
 const ESPERA_MAXIMA_MS = inteiro('ESPERA_MAXIMA_MS', 5000);
+
+// Limite de senha errada, por usuario do cadastro (divida D5): depois de LOGIN_ERROS_MAXIMO erros
+// seguidos, nem a senha certa entra por LOGIN_ESPERA_S. Vive na memoria: reiniciar o gateway zera.
+const LOGIN_ERROS_MAXIMO = inteiro('LOGIN_ERROS_MAXIMO', 5, 1);
+const LOGIN_ESPERA_S = inteiro('LOGIN_ESPERA_S', 60, 1);
+const tentativas = Object.fromEntries(Object.keys(USUARIOS).map(u => [u, { erros: 0, livre_em: 0 }]));
+
 const emAndamento = {};  // "tenant faixa" -> requisicoes em andamento
 const filas = {};        // "tenant faixa" -> pedidos esperando vaga, do mais antigo para o mais novo
 const chaves = { 'limite-tenant': 'on' };
@@ -139,7 +146,15 @@ async function login(req, res) {
   try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* corpo invalido ou cortado: 401 abaixo */ }
   const { usuario, senha } = pedido || {};
   const existe = typeof usuario === 'string' && Object.hasOwn(USUARIOS, usuario);
+  const conta = existe ? tentativas[usuario] : { erros: 0, livre_em: 0 };
+  const espere_s = Math.ceil((conta.livre_em - Date.now()) / 1000);
+  if (espere_s > 0) {
+    log(S, `LOGIN RECUSADO usuario=${usuario} (espera de ${espere_s} s)`);
+    res.setHeader('Retry-After', String(espere_s));
+    return responder(res, 429, { erro: `muitas senhas erradas seguidas: tente de novo em ${espere_s} s`, espere_s });
+  }
   if (!existe || typeof senha !== 'string' || USUARIOS[usuario].senha !== senha) {
+    if (++conta.erros >= LOGIN_ERROS_MAXIMO) Object.assign(conta, { erros: 0, livre_em: Date.now() + LOGIN_ESPERA_S * 1000 });
     // O texto digitado nao vai ao log: pode trazer quebra de linha, ou a senha no campo errado (divida D5).
     log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);
     return responder(res, 401, { erro: 'usuario ou senha invalidos' });

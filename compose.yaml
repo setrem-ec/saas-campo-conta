@@ -53,6 +53,9 @@ services:
       FILA_PESADAS: "${FILA_PESADAS:-64}"
       ROTAS_PESADAS: "${ROTAS_PESADAS:-/relatorio-pesado}"
       ESPERA_MAXIMA_MS: "${ESPERA_MAXIMA_MS:-5000}"
+      # Senha errada (ADR 014): erros seguidos por usuario e espera, em segundos. Em producao, 900 (15 minutos).
+      LOGIN_ERROS_MAXIMO: "${LOGIN_ERROS_MAXIMO:-5}"
+      LOGIN_ESPERA_S: "${LOGIN_ESPERA_S:-60}"
       # Segredo de operador do painel 8081 e das rotas /lab: curl.exe -u operador:bancada-operador
       SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:-bancada-operador}"
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
