@@ -1,6 +1,6 @@
 # Dívidas declaradas — CampoConta
 
-O que as revisões de 09/12/2026 acharam e o dono do produto decidiu **não corrigir antes da Etapa 4**. Cada linha diz o que é, o que se vê de fora, por que ficou e quando volta. Dívida declarada é decisão com data, não esquecimento: é o mesmo raciocínio do ADR 010, agora numa tabela que muda de estado.
+O que as revisões de 09/12/2026 acharam e o dono do produto decidiu **não corrigir antes da Etapa 4**, mais o que as revisões das correções acharam depois. Cada linha diz o que é, o que se vê de fora, por que ficou e quando volta. Dívida declarada é decisão com data, não esquecimento: é o mesmo raciocínio do ADR 010, agora numa tabela que muda de estado.
 
 Estas revisões leram o sistema depois do painel com segredo (ADR 016), da outbox com política por linha (ADR 015) e da exclusão por cooperativa (ADR 017):
 - a revisão cega da especificação;
@@ -10,6 +10,15 @@ Estas revisões leram o sistema depois do painel com segredo (ADR 016), da outbo
 O que é de segurança também está resumido em `seguranca-enc15.md`.
 
 **Por que nada disto foi corrigido agora:** a turma entrega a Etapa 4 em 14/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra para esta semana é não mudar o que a turma roda. As correções voltam depois de 17/12/2026, uma por PR, com teste.
+
+**Situação em 14/12/2026:** as correções ficaram prontas antes do prazo, em branches, e entram na `main` a partir de 18/12/2026. Por isso, as datas de fechamento abaixo são as do código, não as da `main`. São seis PRs, e não um por dívida, porque várias mexem nos mesmos arquivos.
+
+| Situação | Dívidas |
+|---|---|
+| Fechadas | D1 a D7, D9, D10, D12 a D15 |
+| Abertas | D8, D11, D16 a D25 |
+
+Das abertas, dez (D16 a D25) são novas: saíram das revisões das próprias correções, em 12 e 13/12/2026, ou de uma decisão do dono do produto (D18).
 
 ## Segurança
 
@@ -63,4 +72,4 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 |---|---|---|---|
 | D15 | O gateway repassa o segredo de operador às rotas `/lab` no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços | É o pedido de uma pessoa repassado, não uma chamada entre serviços. O ADR 016 registra isso desde 10/12/2026 | Fechada no registro; a troca por assinatura fica para quando o painel sair da bancada |
 
-**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026. 12/12/2026: D12, D13 e D14 fechadas, só com testes; D1, D2 e D4 fechadas, com correção no gateway e em `comum/util.js`; D6, D7 e D9 fechadas, com mudança no banco da cobrança, e a D8 ficou menor. Entraram a D16 e a D17, da revisão desse dia. 13/12/2026: D3 e D5 fechadas, com correção no gateway; D10 fechada, com mudança no banco da produção. Entraram a D18, por decisão do dono do produto, a D19 e, das revisões desse dia, a D20 a D25.
+**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026. 12/12/2026: D12, D13 e D14 fechadas, só com testes; D1, D2 e D4 fechadas, com correção no gateway e em `comum/util.js`; D6, D7 e D9 fechadas, com mudança no banco da cobrança, e a D8 ficou menor. Entraram a D16 e a D17, da revisão desse dia. 13/12/2026: D3 e D5 fechadas, com correção no gateway; D10 fechada, com mudança no banco da produção. Entraram a D18, por decisão do dono do produto, a D19 e, das revisões desse dia, a D20 a D25. 14/12/2026: as mudanças de 12 e 13/12 foram juntadas e testadas em conjunto; nasceu a tabela de situação.
