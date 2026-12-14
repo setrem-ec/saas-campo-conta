@@ -70,3 +70,11 @@ test('evento recusado pela cobrança', async (t) => {
     assert.equal(await doEvento(ruim, "payload->>'associado'"), 'NAO-MOSTRAR');
   });
 });
+
+// O peso cabe no contrato e não cabe na coluna do banco da cobrança: ela responde 500, como numa queda.
+test('falha que não é do evento não separa evento nenhum: o relay espera e tenta de novo', async (t) => {
+  const certo = await gravarEvento('alvorada', { entrega_id: 987661, associado: 'A-023', safra: '2026', kg: 3000000000 });
+  t.after(() => consultar('producao', `DELETE FROM outbox WHERE id = ${Number(certo)}`));
+  await new Promise(pronto => setTimeout(pronto, 3000));  // tempo para o relay tentar mais de uma vez
+  assert.equal(await doEvento(certo, 'recusado_em IS NULL AND enviado_em IS NULL'), 't', 'o evento saiu da fila');
+});
