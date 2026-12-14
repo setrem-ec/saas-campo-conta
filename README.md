@@ -141,6 +141,8 @@ Cada cooperativa tem um teto de pedidos em andamento. O excedente espera numa fi
 | `ROTAS_PESADAS` | `/relatorio-pesado` | Rotas pesadas, separadas por vírgula |
 | `ESPERA_MAXIMA_MS` | 5000 | Espera máxima na fila, em milissegundos |
 | `POOL_MAX` | 20 | Conexões de banco da produção |
+| `LOGIN_ERROS_MAXIMO` | 5 | Senhas erradas seguidas, por usuário, antes da espera (ADR 014) |
+| `LOGIN_ESPERA_S` | 60 | Espera depois delas, em segundos. Em produção, 900 (15 minutos) |
 
 Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; docker compose up -d`. Os números dependem uns dos outros: leia o ADR 012 antes de mudar o padrão.
 
@@ -175,7 +177,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** treze arquivos, um por pergunta. O esperado é `pass 181`, em cerca de 1 minuto e meio.
+**Com o sistema no ar:** treze arquivos, um por pergunta. O esperado é `pass 197`, em cerca de 2 minutos e meio: o teste do login espera 1 minuto de verdade.
 
 | Arquivo | Confere que |
 |---|---|
@@ -184,7 +186,7 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | integração | cada defesa segura sozinha: a política do banco sem o filtro do código; a cobrança com o mesmo evento duas vezes |
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
-| login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401; a tela traz os cabeçalhos de segurança (ADR 014) |
+| login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401; depois de 5 senhas erradas seguidas, o usuário espera 1 minuto; a tela traz os cabeçalhos de segurança (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
 | interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, recebe 422 e não vira taxa |
 | painel | o painel do laboratório recusa quem não manda o usuário e o segredo de operador, e a troca pedida por outro site |

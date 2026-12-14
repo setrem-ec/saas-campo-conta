@@ -4,7 +4,7 @@
 
 > **Isto não é o seu PI.** É o exemplo público do CampoConta, material de aula. Use o **formato**: o que cada teste prova, de que tipo é e se já existe. Os testes do seu produto são seus.
 
-**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline), **em 06/12/2026** (regra da taxa e contrato do evento), **em 07/12/2026** (painel com segredo de operador, outbox com política por linha e exclusão por cooperativa), **em 12/12/2026** (entrega que vira taxa, evento assinado fora do contrato, papéis do banco e limites da exclusão) **e em 13/12/2026** (evento recusado). Vale para o tronco deste repositório.
+**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline), **em 06/12/2026** (regra da taxa e contrato do evento), **em 07/12/2026** (painel com segredo de operador, outbox com política por linha e exclusão por cooperativa), **em 12/12/2026** (entrega que vira taxa, evento assinado fora do contrato, papéis do banco e limites da exclusão) **e em 13/12/2026** (limite de senha errada, cooperativa que não existe e evento recusado). Vale para o tronco deste repositório.
 
 ## O retrato de hoje, sem enfeite
 
@@ -48,6 +48,8 @@ Fora da pirâmide ficam os testes que não conferem regra de negócio: **seguran
 | Segurança | Permissões dos papéis do banco (dívida D14; ADRs 002, 015 e 017) | O relay, a produção, a cobrança e a exclusão fazem só o que precisam, nenhum ignora a política por linha, e o evento processado de uma cooperativa não é alcançado em nome de outra (dívida D7) | **Existe:** `testes/papeis.test.js` (12/12) | Não: as permissões já estavam certas. **Sim** para o evento processado: `adc9257` (red) e `af2cf8d` (green) |
 | Segurança | Painel e rotas `/lab` sem o segredo de operador (achado P1) | Sem o segredo, ou com o errado, o painel e as rotas `/lab` respondem 401, e a chave não muda; o painel manda o pedido de senha ao navegador | **Existe:** `testes/painel.test.js` e `testes/interno.test.js` (07/12) | **Sim:** `2f6e7c0` (red) e `a74c5e5` (green) |
 | Segurança | Painel e tela: pedido de outro site, usuário do painel e cabeçalhos (dívidas D1, D2 e D4) | A troca pedida por outro site recebe 403, e a chave não muda; sem `Origin`, vale; o segredo com outro usuário recebe 401; a tela e o painel mandam a política de conteúdo | **Existe:** `testes/painel.test.js`, `testes/interno.test.js` e `testes/login.test.js` (12/12) | **Sim:** `e98819a`, `19ed392` e `b2c339f` (red); `35f26ae`, `a3cd502` e `386fb00` (green) |
+| Segurança | Token de cooperativa que não existe (dívida D3) | Com assinatura, prazo e emissor certos, o token recebe 401 em toda rota que pede token | **Existe:** `testes/login.test.js` (13/12) | **Sim:** `6114e9a` (red) e `6b8e856` (green) |
+| Segurança | Limite de senha errada (dívida D5) | Depois de 5 erros seguidos, nem a senha certa entra por 1 minuto, e a resposta diz quanto falta; tentar não aumenta a espera; o acerto zera a conta; um usuário não trava o outro; usuário fora do cadastro continua em 401 | **Existe:** o mesmo arquivo (13/12). Espera 1 minuto de verdade | **Sim:** `3735b26` e `14ceca3` (red); `9e6353b` e `7f8b5cf` (green) |
 | Robustez | Endereço malformado (defeito C2, achado S1) | O gateway responde 400 e continua no ar | **Existe:** `testes/robustez.test.js` | **Sim:** `ac2762e` (red, pipeline vermelho) e `c72b2ad` (green) |
 | Robustez | Nome herdado do JavaScript (achado S6, defeito C17) | `Bearer constructor` recebe 401 e o gateway continua no ar; a chave `constructor` recebe 400 no painel e nas rotas `/lab` | **Existe:** o mesmo arquivo e `testes/interno.test.js` (03/12) | **Sim:** `c62ebcf` (red, pipeline vermelho) e `97c0743` (green) |
 | Robustez | Corpo cortado no meio, por dentro da rede (achado S7) | Produção e cobrança continuam no ar | **Existe:** `testes/interno.test.js` (03/12) | **Sim:** `fb40a26` (red, pipeline vermelho) e `5c0dc3e` (green) |
@@ -79,6 +81,7 @@ A ordem segue o custo: segredos no histórico, dependências auditadas, unidade,
 ## O que este plano não cobre
 
 - **Teste manual.** Os seis experimentos (`aula/enc11/experimentos.md`) conferem o que ainda não tem teste.
+- **O log do login e os números na configuração.** A linha do login recusado e a troca de `LOGIN_ERROS_MAXIMO` e `LOGIN_ESPERA_S` não se veem pela porta do gateway. São conferidas à mão, com `docker compose logs gateway` e com a variável trocada antes do `up`.
 - **O evento com assinatura recusada (401) e a cobrança fora do ar.** Nos dois casos, o relay espera e não separa nada. O teste automático provoca a mesma espera com um erro do banco da cobrança; os dois casos são conferidos à mão, trocando o segredo e parando o serviço (experimento 4). As linhas do log também.
 - **Quanto do código os testes exercitam.** A cobertura não é medida.
 - **O produto redesenhado.** Este plano é do sistema que roda hoje.

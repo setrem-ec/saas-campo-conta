@@ -68,12 +68,12 @@ Um produto com uma porta só. Quem chama se identifica com um token; o sistema d
 
 ### Contrato das rotas do produto
 
-Toda rota, exceto `/saude`, `POST /login` e os três arquivos da tela (`/`, `/app.js`, `/estilo.css`), exige token: sem token válido, responde 401. Toda rota com token responde 429, com o cabeçalho `Retry-After: 1`, quando a fila do tenant está cheia ou a espera passa de 5 s. Toda rota encaminhada a um serviço responde 503 se ele não responde. A coluna de erros lista só os erros próprios de cada rota.
+Toda rota, exceto `/saude`, `POST /login` e os três arquivos da tela (`/`, `/app.js`, `/estilo.css`), exige token: sem token válido, responde 401. Token assinado para uma cooperativa que o gateway não conhece não é válido. Toda rota com token responde 429, com o cabeçalho `Retry-After: 1`, quando a fila do tenant está cheia ou a espera passa de 5 s. Toda rota encaminhada a um serviço responde 503 se ele não responde. A coluna de erros lista só os erros próprios de cada rota.
 
 | Rota | Resposta de sucesso | Erros próprios |
 |---|---|---|
 | `GET /saude` | o gateway está no ar; não pede token | — |
-| `POST /login` | troca usuário e senha, no corpo em JSON, por um JWT de 1 hora | 401 usuário ou senha inválidos, também para corpo vazio ou que não é JSON · 413 corpo sem tamanho declarado ou com mais de 1.000 bytes |
+| `POST /login` | troca usuário e senha, no corpo em JSON, por um JWT de 1 hora | 401 usuário ou senha inválidos, também para corpo vazio ou que não é JSON · 413 corpo sem tamanho declarado ou com mais de 1.000 bytes · 429 depois de 5 senhas erradas seguidas do mesmo usuário, por 1 minuto, até com a senha certa: `espere_s` no corpo e `Retry-After` no cabeçalho dizem quantos segundos faltam |
 | `GET /eu` | tenant e usuário do token | — |
 | `GET /cotas` | cotas do tenant | — |
 | `GET /entregas` | entregas do tenant | — |
@@ -112,7 +112,7 @@ O que a cobrança responde a um evento, na rota interna `POST /eventos`, e o que
 
 A suíte roda a cada push (ADR 011), em dois andares:
 - **Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede (`pass 29`).
-- **Com o sistema no ar:** treze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 181`). A lista está no `README.md`, em "Rodar os testes".
+- **Com o sistema no ar:** treze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 197`). A lista está no `README.md`, em "Rodar os testes".
 
 O primeiro teste automatizado foi o de isolamento entre tenants (`testes/isolamento.test.js`), em 12/11/2026. Até então, tudo era conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. O que falta testar está em `plano-de-testes.md`.
 

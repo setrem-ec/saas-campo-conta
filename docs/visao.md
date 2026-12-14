@@ -44,7 +44,7 @@ O associado não usa o sistema. Ele aparece só nos dados, como um código.
 
 ## Fora do produto
 
-- **Login de verdade.** Há um login de bancada, do próprio gateway (ADR 014); provedor de identidade, troca de senha e limite de tentativas, não.
+- **Login de verdade.** Há um login de bancada, do próprio gateway (ADR 014); desde 13/12/2026, ele limita as senhas erradas. Provedor de identidade e troca de senha, não.
 - **Cadastro de cooperativa, de associado ou de cota pela API.** Criar um tenant exige editar arquivo e recriar o banco.
 - **Papéis.** Qualquer token faz tudo. O painel do laboratório pede só um segredo de operador, igual para todos.
 - **Boleto e pagamento da taxa.**
