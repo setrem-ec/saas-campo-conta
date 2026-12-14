@@ -4,7 +4,7 @@
 
 > **Isto não é o seu PI.** É o exemplo público do CampoConta, material de aula. Use o **formato**: o que cada teste prova, de que tipo é e se já existe. Os testes do seu produto são seus.
 
-**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline), **em 06/12/2026** (regra da taxa e contrato do evento), **em 07/12/2026** (painel com segredo de operador, outbox com política por linha e exclusão por cooperativa) **e em 12/12/2026** (entrega que vira taxa, evento assinado fora do contrato, papéis do banco e limites da exclusão) **e em 13/12/2026** (limite de senha errada e cooperativa que não existe). Vale para o tronco deste repositório.
+**Escrito em 12/11/2026, atualizado em 24/11/2026** (Etapa 3: autorização, robustez, carga e segurança no pipeline), **em 06/12/2026** (regra da taxa e contrato do evento), **em 07/12/2026** (painel com segredo de operador, outbox com política por linha e exclusão por cooperativa), **em 12/12/2026** (entrega que vira taxa, evento assinado fora do contrato, papéis do banco e limites da exclusão) **e em 13/12/2026** (limite de senha errada e cooperativa que não existe). Vale para o tronco deste repositório.
 
 ## O retrato de hoje, sem enfeite
 
