@@ -52,6 +52,8 @@ Quando ninguém precisa da resposta agora, a comunicação pode ser **assíncron
 
 **O CampoConta usa uma tabela como fila**, não um broker: a produção grava o evento na tabela `outbox` na mesma transação da entrega, e um laço chamado relay lê essa tabela e entrega cada evento à cobrança. Com um produtor e um consumidor, a tabela basta e cabe na mesma transação da entrega. Ela deixa de bastar quando aparece o segundo interessado no evento ou quando uma mensagem ruim trava as outras, porque não há fila morta. Escolher entre tabela, fila e publicar/assinar é **decisão de arquitetura, desta disciplina**: se a comunicação do seu PI for assíncrona, o ADR de comunicação da Etapa 2 diz o mecanismo e as garantias (efeito em dobro; mensagem que falha sempre). Provisionar e operar um broker gerenciado é o que você aprofunda em **Cloud Computing**.
 
+> **Atualização de 14/12/2026:** o parágrafo acima descreve o sistema de 15/10. Hoje, a mensagem que a cobrança recusa sai do caminho: fica guardada na própria tabela, com data e motivo, e não trava as outras (`docs/adr/018-evento-recusado-e-separado-e-a-fila-segue.md`). Continua sem broker e sem reenvio.
+
 ## 6. Quando não usar
 
 Separar em serviços cobra um preço fixo: mais processos para subir, mais bancos para cuidar, rede no meio de cada conversa, consistência eventual (o dado fica certo em todos os lugares, mas não no mesmo instante, como a taxa que aparece depois da entrega), testes mais difíceis. O caso SafraLog (Encontro 09) chamou isso de "plantão novo".

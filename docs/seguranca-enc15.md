@@ -1,6 +1,6 @@
 # Verificação de segurança — CampoConta
 
-Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. Atualizado em 29/11/2026 com a correção do achado P2, em 03/12/2026 com o S6, o S7 e as rotas do login e da tela, e em 10/12/2026 com a revisão de 09/12 (seção 6). O "15" no nome vem da pasta do encontro, como o roteiro pede.
+Entregável 3.5 da Etapa 3, no formato do roteiro de 19/11. Verificado em 24/11/2026, do commit `ac2762e` ao `0b69966`. Atualizado em 29/11/2026 com a correção do achado P2, em 03/12/2026 com o S6, o S7 e as rotas do login e da tela, em 10/12/2026 com a revisão de 09/12 (seção 6), e em 12 e 13/12/2026 com a correção das cinco dívidas dela. O "15" no nome vem da pasta do encontro, como o roteiro pede.
 
 **Resumo:** 8 achados corrigidos (S1 a S5; P2, em 29/11/2026; S6 e S7, em 03/12/2026), 1 corrigido em parte (P1, em 07/12/2026), 1 planejado (P3) e 4 falsos positivos explicados.
 
@@ -92,7 +92,7 @@ Depois do login (ADR 014), do painel com segredo (ADR 016), da outbox com polít
   - O aviso é o do valor padrão dos segredos (seção 2).
   - As cinco dívidas (D1 a D5) estão em `dividas.md`, com o motivo de cada uma e o prazo: depois de 17/12/2026, ou junto com o P3. Em 12/12/2026, a D1, a D2 e a D4 foram corrigidas com teste antes; em 13/12/2026, a D3 e a D5, também com teste antes.
 
-**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas. **Em 13/12/2026,** as 5 dívidas estão corrigidas.
+**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas. **Em 13/12/2026,** as 5 dívidas estão corrigidas. As revisões das correções declararam dívidas novas, todas baixas na bancada; as que tocam segurança são a D21 (o log do login cresce sem limite) e a D25 (a mensagem do banco no log), em `dividas.md`.
 
 ## Ligação com a LGPD
 

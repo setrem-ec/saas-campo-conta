@@ -155,7 +155,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Kubernetes.** O Compose é só a bancada.
 - **Segredos de verdade.** Os segredos (`JWT_SEGREDO`, `SEGREDO_GATEWAY`, `SEGREDO_EVENTOS`, `SEGREDO_OPERADOR`) têm valor de bancada no `compose.yaml`, e esse valor está neste repositório público. **Não publique o sistema como está:** com o segredo do JWT conhecido, qualquer pessoa monta um token de qualquer cooperativa. Num deploy, use `${JWT_SEGREDO:?defina JWT_SEGREDO}` no lugar de `${JWT_SEGREDO:-bancada-jwt}`, com o valor num `.env` fora do git. Detalhe em `docs/seguranca-enc15.md`, seção 2.
 
-O que as revisões de 09/12/2026 acharam e ficou para depois da disciplina, com o motivo e o prazo de cada item, está em `docs/dividas.md`.
+O que as revisões de dezembro de 2026 acharam, o que já foi corrigido e o que ficou para depois, com o motivo de cada item, está em `docs/dividas.md`.
 
 Para ver a recusa sem rodar a suíte, com o sistema no ar (três respostas `401`):
 
