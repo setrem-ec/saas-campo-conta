@@ -19,6 +19,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
+      # Os segredos não têm valor padrão no compose.yaml; os de bancada vêm do exemplo.env.
+      # Logo no começo: sem o .env, até o passo que mostra o log na falha pararia.
+      - name: Copia os segredos de bancada
+        run: cp exemplo.env .env
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
@@ -39,9 +43,6 @@ jobs:
       # Se a regra quebrou, o pipeline para aqui, antes de gastar tempo subindo o produto.
       - name: Testes de unidade
         run: node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
-      # Os segredos não têm valor padrão no compose.yaml; os de bancada vêm do exemplo.env.
-      - name: Copia os segredos de bancada
-        run: cp exemplo.env .env
       - name: Sobe o produto
         run: docker compose up -d --build --wait
       # Um arquivo de teste por vez: o teste da fila enche o limite de um tenant,

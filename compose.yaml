@@ -23,7 +23,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/producao/server.js"]
     volumes: ["./producao:/app/producao:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:?copie o exemplo.env para .env (README.md)}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?copie o exemplo.env para .env (README.md)}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?copie o exemplo.env para .env (README.md)}" }
+    environment: { DB_HOST: producao-db, COBRANCA_URL: "http://cobranca:3000", POOL_MAX: "${POOL_MAX:-20}", SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:?falta no .env; sem .env, copie o exemplo.env (README.md)}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?falta no .env; sem .env, copie o exemplo.env (README.md)}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?falta no .env; sem .env, copie o exemplo.env (README.md)}" }
     depends_on: { producao-db: { condition: service_healthy } }
     stop_grace_period: 1s
 
@@ -32,7 +32,7 @@ services:
     image: campoconta-base
     command: ["node", "/app/cobranca/server.js"]
     volumes: ["./cobranca:/app/cobranca:ro", "./comum:/app/comum:ro"]
-    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:?copie o exemplo.env para .env (README.md)}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?copie o exemplo.env para .env (README.md)}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?copie o exemplo.env para .env (README.md)}" }
+    environment: { DB_HOST: cobranca-db, SEGREDO_EVENTOS: "${SEGREDO_EVENTOS:?falta no .env; sem .env, copie o exemplo.env (README.md)}", SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?falta no .env; sem .env, copie o exemplo.env (README.md)}", SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?falta no .env; sem .env, copie o exemplo.env (README.md)}" }
     depends_on: { cobranca-db: { condition: service_healthy }, producao: { condition: service_started } }
     stop_grace_period: 1s
 
@@ -47,8 +47,8 @@ services:
     environment:
       PRODUCAO_URL: "http://producao:3000"
       COBRANCA_URL: "http://cobranca:3000"
-      SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?copie o exemplo.env para .env (README.md)}"
-      JWT_SEGREDO: "${JWT_SEGREDO:?copie o exemplo.env para .env (README.md)}"
+      SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
+      JWT_SEGREDO: "${JWT_SEGREDO:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
       MAX_SIMULTANEAS: "${MAX_SIMULTANEAS:-40}"
       FILA_MAXIMA: "${FILA_MAXIMA:-80}"
       MAX_PESADAS: "${MAX_PESADAS:-8}"
@@ -59,7 +59,7 @@ services:
       LOGIN_ERROS_MAXIMO: "${LOGIN_ERROS_MAXIMO:-5}"
       LOGIN_ESPERA_S: "${LOGIN_ESPERA_S:-60}"
       # Segredo de operador do painel 8081 e das rotas /lab: curl.exe -u operador:bancada-operador
-      SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?copie o exemplo.env para .env (README.md)}"
+      SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
     depends_on: [producao, cobranca]
     stop_grace_period: 1s
