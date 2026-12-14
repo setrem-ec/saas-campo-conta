@@ -149,8 +149,8 @@ Cada critério vira teste antes do código.
 |---|---|---|---|
 | 8 | Papéis, associado e cota (critérios 1 a 7) | sim, o da produção | 95 |
 | 9 | Banco de acesso, senha protegida, `ana` e `beto` fora do código. Nada muda para quem usa | sim, banco novo | 100 |
-| 10 | Abrir cooperativa, senha provisória e troca (8 a 10, 14) | não | 80 |
-| 11 | Usuários da cooperativa, desativação e exclusão nos três bancos (11 a 13, 15) | não | 80 |
+| 10 | Abrir cooperativa, senha provisória e troca (9, 10 e 14; o 8, menos o balanceiro) | não | 80 |
+| 11 | Usuários da cooperativa, desativação e exclusão nos três bancos (8 inteiro, 11 a 13, 15) | não | 80 |
 | 12 | Tela do cadastro, com especificação própria | não | fora do teto |
 
 **O teto de linhas:** o produto tem 954, e o teto era 1.000. O cadastro soma cerca de 355, e o total vai a cerca de 1.310. **O teto passa a 1.400,** decisão do dono do produto no aceite. A estimativa é de quem escreveu, sem medição: se um PR passar dela em mais de um terço, o trabalho para e o dono do produto decide.

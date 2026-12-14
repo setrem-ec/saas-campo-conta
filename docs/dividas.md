@@ -9,7 +9,7 @@ Estas revisões leram o sistema depois do painel com segredo (ADR 016), da outbo
 
 O que é de segurança também está resumido em `seguranca-enc15.md`.
 
-**Por que nada disto foi corrigido agora:** a turma entrega a Etapa 4 em 14/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra para esta semana é não mudar o que a turma roda. As correções voltam depois de 17/12/2026, uma por PR, com teste.
+**O plano de 09/12/2026, substituído em 14/12/2026 pela situação abaixo:** a turma entrega a Etapa 4 em 14/12/2026 e roda este repositório. Toda correção abaixo muda um comportamento que algum roteiro ou teste usa. A regra daquela semana era não mudar o que a turma roda, e as correções voltariam depois de 17/12/2026, uma por PR, com teste.
 
 **Situação em 14/12/2026:** as correções ficaram prontas antes do prazo, em branches, e entraram na `main` em 14/12/2026, por decisão do dono do produto. As datas de fechamento abaixo são as do código, não as da `main`. São seis PRs, e não um por dívida, porque várias mexem nos mesmos arquivos.
 
