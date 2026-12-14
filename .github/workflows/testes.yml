@@ -39,6 +39,9 @@ jobs:
       # Se a regra quebrou, o pipeline para aqui, antes de gastar tempo subindo o produto.
       - name: Testes de unidade
         run: node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
+      # Os segredos não têm valor padrão no compose.yaml; os de bancada vêm do exemplo.env.
+      - name: Copia os segredos de bancada
+        run: cp exemplo.env .env
       - name: Sobe o produto
         run: docker compose up -d --build --wait
       # Um arquivo de teste por vez: o teste da fila enche o limite de um tenant,
