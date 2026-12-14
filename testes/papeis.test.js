@@ -22,7 +22,8 @@ const PROCESSADO = "INSERT INTO evento_processado (evento_id, tenant_id) SELECT 
 const PAPEIS = [
   {
     banco: 'producao', papel: 'app_relay', quem: 'o relay',
-    pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false'],
+    pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false',
+      "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false"],
     naoPode: [
       'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', EVENTO,
       "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
@@ -35,7 +36,7 @@ const PAPEIS = [
     pode: ['UPDATE cota SET entregue_kg = 0 WHERE false', ENTREGA, EVENTO],
     naoPode: [
       'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false',
-      'UPDATE outbox SET enviado_em = now() WHERE false',
+      'UPDATE outbox SET enviado_em = now() WHERE false', "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false",
     ],
   },
   {
