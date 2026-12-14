@@ -78,6 +78,14 @@ test('limite de senha errada', async (t) => {
     for (let i = 1; i <= vezes; i++) assert.equal((await entrar(usuario, 'errada')).status, 401, `erro ${i} do ${usuario}`);
   };
 
+  await t.test('o acerto zera a conta: 4 erros, um acerto e mais 4 erros não bloqueiam', async () => {
+    assert.equal((await entrar('ana', 'lab')).status, 200);  // zera os erros que os testes de cima deixaram
+    for (const rodada of [1, 2]) {
+      await errar('ana', ERROS - 1);
+      assert.equal((await entrar('ana', 'lab')).status, 200, `rodada ${rodada}`);
+    }
+  });
+
   await t.test('depois de 5 erros seguidos, nem a senha certa entra, e a resposta diz quanto falta', async () => {
     assert.equal((await entrar('beto', 'lab')).status, 200);
     await errar('beto', ERROS);
