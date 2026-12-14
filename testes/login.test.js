@@ -86,6 +86,10 @@ test('limite de senha errada', async (t) => {
     }
   });
 
+  await t.test('usuário fora do cadastro continua em 401', async () => {
+    await errar('zeca', ERROS + 1);
+  });
+
   await t.test('depois de 5 erros seguidos, nem a senha certa entra, e a resposta diz quanto falta', async () => {
     assert.equal((await entrar('beto', 'lab')).status, 200);
     await errar('beto', ERROS);
