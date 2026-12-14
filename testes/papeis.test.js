@@ -25,7 +25,9 @@ const PAPEIS = [
     pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false',
       "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false"],
     naoPode: [
-      'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', EVENTO,
+      'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', COTA, ENTREGA, EVENTO,
+      'UPDATE cota SET entregue_kg = 0 WHERE false', 'UPDATE entrega SET kg = 1 WHERE false',
+      'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false',
       "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
       "UPDATE outbox SET tipo = 'X' WHERE false", 'UPDATE outbox SET criado_em = now() WHERE false',
       'DELETE FROM outbox WHERE false',
@@ -44,7 +46,7 @@ const PAPEIS = [
     pode: [TAXA, PROCESSADO],
     naoPode: [
       'UPDATE taxa SET valor = 0 WHERE false', 'DELETE FROM taxa WHERE false',
-      'DELETE FROM evento_processado WHERE false',
+      'UPDATE evento_processado SET processado_em = now() WHERE false', 'DELETE FROM evento_processado WHERE false',
     ],
   },
   {
@@ -75,6 +77,9 @@ test('permissões dos papéis do banco', async (t) => {
       for (const sql of naoPode) {
         await assert.rejects(consultar(banco, sql, { papel }), /permission denied/, `${papel} não devia poder: ${sql}`);
       }
+      // TRUNCATE ignora a política por linha e não aceita WHERE: aqui se pergunta pela permissão, sem executar.
+      assert.equal(await consultar(banco, 'SELECT count(*) FROM pg_tables WHERE schemaname = \'public\' ' +
+        `AND has_table_privilege('${papel}', format('%I.%I', schemaname, tablename), 'TRUNCATE')`), '0', `${papel} não devia poder TRUNCATE`);
     });
   }
 
