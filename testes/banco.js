@@ -21,6 +21,7 @@ async function consultar(banco, sql, { papel = 'postgres', tenant } = {}) {
       const linha = (await cliente.query(sql)).rows[0];
       if (!linha) return '';
       const valor = Object.values(linha)[0];
+      if (typeof valor === 'boolean') return valor ? 't' : 'f';  // como o psql escreve
       return typeof valor === 'object' && valor !== null ? JSON.stringify(valor) : String(valor);  // json vem como objeto do pg
     } finally {
       await cliente.end();

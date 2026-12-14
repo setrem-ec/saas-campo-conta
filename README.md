@@ -211,7 +211,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Por dentro do Compose não há Docker, e o arquivo `segredos` é pulado.
+Por dentro do Compose não há Docker, e o arquivo `segredos` é pulado: o esperado é `pass 197` e `skipped 1`.
 
 Cada execução registra dez entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
