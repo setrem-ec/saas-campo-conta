@@ -50,7 +50,7 @@ Um produto com uma porta só. Quem chama se identifica com um token; o sistema d
 22. Como professor, quero desligar a idempotência, para mostrar a taxa em dobro.
 23. Como professor, quero desligar o limite por tenant, para mostrar o vizinho barulhento.
 24. Como professor, quero ver quantos eventos esperam entrega, para mostrar a fila enchendo e esvaziando.
-25. Como aluno, quero subir tudo com um comando e sem instalar nada além do Docker, para explorar em casa.
+25. Como aluno, quero subir tudo com um comando e sem instalar nada além do Docker, para explorar em casa. *(Mudou em 14/12/2026: na primeira vez, um comando antes, que copia os segredos de bancada.)*
 26. Como aluno, quero voltar aos dados de exemplo com um comando, para repetir um experimento do zero.
 
 ## Decisões de implementação
@@ -112,7 +112,7 @@ O que a cobrança responde a um evento, na rota interna `POST /eventos`, e o que
 
 A suíte roda a cada push (ADR 011), em dois andares:
 - **Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede (`pass 29`).
-- **Com o sistema no ar:** treze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 197`). A lista está no `README.md`, em "Rodar os testes".
+- **Com o sistema no ar:** quatorze arquivos, um por pergunta, de isolamento a segredos (`pass 203`). A lista está no `README.md`, em "Rodar os testes".
 
 O primeiro teste automatizado foi o de isolamento entre tenants (`testes/isolamento.test.js`), em 12/11/2026. Até então, tudo era conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. O que falta testar está em `plano-de-testes.md`.
 

@@ -11,7 +11,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
-const SEGREDO_OPERADOR = process.env.SEGREDO_OPERADOR || 'bancada-operador';  // o valor de bancada do compose.yaml
+const SEGREDO_OPERADOR = process.env.SEGREDO_OPERADOR || 'bancada-operador';  // o valor de bancada do exemplo.env
 const basic = senha => 'Basic ' + Buffer.from('operador:' + senha).toString('base64');
 
 async function painel(metodo, caminho, authorization, origem) {

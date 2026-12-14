@@ -17,7 +17,7 @@ Toda chamada interna que carrega um tenant leva no cabeçalho `x-assinatura` um 
 | gateway → produção e cobrança | o valor de `x-tenant-id` | `SEGREDO_GATEWAY` |
 | relay da produção → cobrança | o corpo do evento, como viaja | `SEGREDO_EVENTOS` |
 
-O segredo vem de variável de ambiente e não viaja. Serviço sem o segredo não sobe. Os valores `bancada-gateway` e `bancada-eventos` do `compose.yaml` são de bancada.
+O segredo vem de variável de ambiente e não viaja. Serviço sem o segredo não sobe. Os valores `bancada-gateway` e `bancada-eventos` do `exemplo.env` são de bancada.
 
 **Como conferir,** com o sistema no ar. Os três pedidos voltam com `401`:
 
@@ -42,4 +42,4 @@ docker compose run --rm ferramentas node forjar.js
 - **Piora:** trocar um segredo pede reiniciar os serviços. Se produção e cobrança ficarem com valores diferentes, os eventos esperam na outbox até os valores baterem.
 - **Piora:** quem chama um serviço por dentro, para depurar, precisa calcular a assinatura.
 
-**Histórico:** 07/12/2026: as rotas `/lab` e o painel passaram a pedir o segredo de operador (achado P1 de `../seguranca-enc15.md`); a `/interno/fila` segue sem identidade. O painel segue o padrão deste ADR no segredo (variável de ambiente, valor de bancada no `compose.yaml`, serviço sem o segredo não sobe, comparação em tempo constante), mas o manda no cabeçalho, alternativa que este ADR descartou para a chamada entre serviços: quem chama o painel é uma pessoa, com `curl.exe` ou o navegador, que não calcula assinatura. A decisão deste ADR é a mesma.
+**Histórico:** 07/12/2026: as rotas `/lab` e o painel passaram a pedir o segredo de operador (achado P1 de `../seguranca-enc15.md`); a `/interno/fila` segue sem identidade. O painel segue o padrão deste ADR no segredo (variável de ambiente, valor de bancada no `compose.yaml`, serviço sem o segredo não sobe, comparação em tempo constante), mas o manda no cabeçalho, alternativa que este ADR descartou para a chamada entre serviços: quem chama o painel é uma pessoa, com `curl.exe` ou o navegador, que não calcula assinatura. A decisão deste ADR é a mesma. 14/12/2026: os valores de bancada saíram do `compose.yaml` e foram para o `exemplo.env` (ADR 009).

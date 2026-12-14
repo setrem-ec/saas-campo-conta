@@ -9,7 +9,7 @@ A banca precisa ver, não ouvir: **A cria e B não vê; B cria e A não vê.**
 Aviso: o `down -v` apaga as entregas que você registrou. Os números abaixo valem para os dados de exemplo.
 
 1. Abra o Docker Desktop e espere ficar verde.
-2. Na pasta do repositório, zere e suba o sistema:
+2. Na pasta do repositório, zere e suba o sistema. Na primeira vez, copie antes os segredos de bancada: `Copy-Item exemplo.env .env` (macOS e Linux: `cp exemplo.env .env`).
 
 ```powershell
 docker compose down -v

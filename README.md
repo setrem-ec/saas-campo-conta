@@ -18,9 +18,12 @@ Crie uma pasta da disciplina, para este repositório, o do seu PI e as demos (no
 mkdir $HOME\saas-lab ; cd $HOME\saas-lab
 git clone https://github.com/setrem-ec/saas-campo-conta.git
 cd saas-campo-conta
+Copy-Item exemplo.env .env
 docker compose up -d --build
 curl.exe -H "Authorization: Bearer tok-alvorada" http://localhost:8080/eu
 ```
+
+No macOS e no Linux, a cópia é `cp exemplo.env .env`. Ela se faz uma vez só: o `.env` guarda os segredos de bancada e fica fora do git.
 
 Deu certo se voltar `{"tenant":"alvorada","usuario":"ana"}`. A primeira subida baixa imagens e leva alguns minutos; as seguintes, cerca de 10 segundos.
 
@@ -115,7 +118,7 @@ Registre uma entrega numa coluna e peça o número dela na outra: a resposta é 
 
 ## O painel do laboratório (porta 8081)
 
-Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. O painel pede o segredo de operador, com o valor de bancada do `compose.yaml` (`SEGREDO_OPERADOR`). Mudar: `curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe -u operador:bancada-operador http://localhost:8081/chaves`.
+Chaves que desligam uma defesa, para você ver o que ela evita. Não fazem parte do produto. O painel pede o segredo de operador, com o valor de bancada do `exemplo.env` (`SEGREDO_OPERADOR`). Mudar: `curl.exe -u operador:bancada-operador -X POST http://localhost:8081/chaves/<nome>/<on ou off>`. Ver: `curl.exe -u operador:bancada-operador http://localhost:8081/chaves`.
 
 No navegador, `http://localhost:8081/chaves` abre uma janela de senha: usuário `operador`, senha `bancada-operador`.
 
@@ -153,7 +156,7 @@ Para testar outro número sem editar, no PowerShell: `$env:MAX_PESADAS = "2"; do
 - **Os contextos Associados e Relatórios** do mapa do Encontro 08. Dois serviços de domínio bastam para mostrar a conversa.
 - **A suíte completa.** Falta, por exemplo, o teste do filtro do código sozinho, com a política do banco desligada (`docs/plano-de-testes.md`).
 - **Kubernetes.** O Compose é só a bancada.
-- **Segredos de verdade.** Os segredos (`JWT_SEGREDO`, `SEGREDO_GATEWAY`, `SEGREDO_EVENTOS`, `SEGREDO_OPERADOR`) têm valor de bancada no `compose.yaml`, e esse valor está neste repositório público. **Não publique o sistema como está:** com o segredo do JWT conhecido, qualquer pessoa monta um token de qualquer cooperativa. Num deploy, use `${JWT_SEGREDO:?defina JWT_SEGREDO}` no lugar de `${JWT_SEGREDO:-bancada-jwt}`, com o valor num `.env` fora do git. Detalhe em `docs/seguranca-enc15.md`, seção 2.
+- **Segredos de verdade.** Os quatro segredos (`JWT_SEGREDO`, `SEGREDO_GATEWAY`, `SEGREDO_EVENTOS`, `SEGREDO_OPERADOR`) não têm valor padrão: sem o `.env`, o Compose recusa subir (desde 14/12/2026). Os do `exemplo.env` são de bancada e estão neste repositório público. **Não publique o sistema com eles:** com o segredo do JWT conhecido, qualquer pessoa monta um token de qualquer cooperativa. Num deploy, ponha quatro valores novos no `.env`. Detalhe em `docs/seguranca-enc15.md`, seção 2.
 
 O que as revisões de dezembro de 2026 acharam, o que já foi corrigido e o que ficou para depois, com o motivo de cada item, está em `docs/dividas.md`.
 
@@ -177,7 +180,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** treze arquivos, um por pergunta. O esperado é `pass 197`, em cerca de 2 minutos e meio: o teste do login espera 1 minuto de verdade.
+**Com o sistema no ar:** quatorze arquivos, um por pergunta. O esperado é `pass 203`, em cerca de 2 minutos e meio: o teste do login espera 1 minuto de verdade.
 
 | Arquivo | Confere que |
 |---|---|
@@ -194,6 +197,7 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | evento recusado | o evento que a cobrança recusa fica guardado, com motivo, aparece no painel e não para a taxa de nenhuma cooperativa (ADR 018) |
 | exclusão | o comando de operador recusa antes de 30 dias, com data inválida, com cooperativa sem dado e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
 | papéis | cada papel do banco faz só o que precisa, e só alcança o evento processado da cooperativa da vez (ADRs 002, 015 e 017) |
+| segredos | o Compose recusa subir sem qualquer um dos quatro segredos, e diz o que fazer |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -206,6 +210,8 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 ```powershell
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
+
+Por dentro do Compose não há Docker, e o arquivo `segredos` é pulado.
 
 Cada execução registra dez entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
@@ -223,6 +229,7 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | `error during connect` ou `connection refused` no docker | Docker Desktop fechado | Abrir, esperar ficar verde, repetir |
+| `required variable ... is missing a value: falta no .env`, em qualquer comando do Compose | Falta o `.env`, obrigatório desde 14/12/2026, ou falta nele o segredo que a mensagem diz. Aparece também em quem já tinha o repositório e atualizou | Se não há `.env` na raiz do repositório: `Copy-Item exemplo.env .env` (macOS e Linux: `cp exemplo.env .env`), uma vez, e repetir o comando. Se já há, acrescentar só a linha que falta: copiar por cima apaga os segredos que estão nele |
 | A primeira subida falha no meio | Sem internet, ou rede que bloqueia downloads | Repetir o `up`, ou tentar em outra rede |
 | `port is already allocated`, `Ports are not available` ou `Only one usage of each socket address` | Outro programa usa a 8080 ou a 8081 | Em `compose.yaml`, trocar `127.0.0.1:8080:8080` por `127.0.0.1:9080:8080` (só o número do meio), rodar `docker compose up -d` e usar 9080 em todos os comandos, inclusive os de `aula/enc11/experimentos.md`. Para a 8081, o mesmo com `127.0.0.1:9081:8081` |
 | `curl: (2) no URL specified` | `$A` ou `$B` não existe neste terminal (terminal novo começa sem elas) | Colar de novo as linhas `$A = ...` e `$B = ...` do início de `aula/enc11/experimentos.md` ou do `docs/demo.md` |

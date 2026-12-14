@@ -16,7 +16,7 @@ const { consultar } = require('./banco');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 
-// Os segredos de bancada do compose.yaml. A conta e o contrato escrito no ADR 013: HMAC-SHA256 em hexadecimal.
+// Os segredos de bancada do exemplo.env. A conta e o contrato escrito no ADR 013: HMAC-SHA256 em hexadecimal.
 const SEGREDO_GATEWAY = process.env.SEGREDO_GATEWAY || 'bancada-gateway';
 const SEGREDO_EVENTOS = process.env.SEGREDO_EVENTOS || 'bancada-eventos';
 const assinar = (segredo, texto) => crypto.createHmac('sha256', segredo).update(texto).digest('hex');

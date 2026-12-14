@@ -18,7 +18,7 @@ const assert = require('node:assert/strict');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 const PAINEL = process.env.PAINEL_URL || 'http://127.0.0.1:8081';
-// O painel pede o segredo de operador (usuário "operador", senha = o segredo); o padrão é o de bancada do compose.yaml.
+// O painel pede o segredo de operador (usuário "operador", senha = o segredo); o padrão é o de bancada do exemplo.env.
 const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + (process.env.SEGREDO_OPERADOR || 'bancada-operador')).toString('base64') };
 const SAFRA = '2026';
 const ALVORADA = { id: 'alvorada', nome: 'Alvorada', token: 'tok-alvorada', associado: 'A-023' };
