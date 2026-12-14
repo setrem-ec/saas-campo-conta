@@ -73,12 +73,25 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
   assert.ok(Object.values(antes.teste).every(n => n >= 1), `a cooperativa de teste não foi criada: ${JSON.stringify(antes.teste)}`);
   assert.equal(await processado(), '1');
 
-  await t.test('antes de 30 dias do encerramento, recusa, e nada é apagado', async () => {
-    const r = excluir(diasAtras(10), TESTE + '\n');
-    assert.notEqual(r.codigo, 0, `o comando aceitou um contrato encerrado há 10 dias:\n${r.saida}`);
-    assert.match(r.saida, /RECUSADO.*30 dias/, `a recusa não disse o motivo:\n${r.saida}`);
-    assert.deepEqual(await contagem(TESTE), antes.teste);
-  });
+  // 29 dias é o último dia em que recusa; o teste que apaga, abaixo, usa 30, o primeiro em que aceita.
+  for (const dias of [10, 29]) {
+    await t.test(`a ${dias} dias do encerramento, recusa, e nada é apagado`, async () => {
+      const r = excluir(diasAtras(dias), TESTE + '\n');
+      assert.notEqual(r.codigo, 0, `o comando aceitou um contrato encerrado há ${dias} dias:\n${r.saida}`);
+      assert.match(r.saida, /RECUSADO.*30 dias/, `a recusa não disse o motivo:\n${r.saida}`);
+      assert.deepEqual(await contagem(TESTE), antes.teste);
+    });
+  }
+
+  // As duas datas são de mais de 30 dias atrás: quem recusa é a conferência da data, não o prazo.
+  for (const [motivo, data] of [['que não existe', '2026-02-30'], ['em outro formato', '31/10/2026']]) {
+    await t.test(`com data ${motivo} (${data}), recusa, e nada é apagado`, async () => {
+      const r = excluir(data, TESTE + '\n');
+      assert.notEqual(r.codigo, 0, `o comando aceitou a data ${data}:\n${r.saida}`);
+      assert.match(r.saida, /RECUSADO.*data de encerramento invalida/, `a recusa não disse o motivo:\n${r.saida}`);
+      assert.deepEqual(await contagem(TESTE), antes.teste);
+    });
+  }
 
   await t.test('sem o nome da cooperativa para confirmar, recusa, e nada é apagado', async () => {
     for (const resposta of ['', 'burica\n']) {
@@ -89,8 +102,8 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     }
   });
 
-  await t.test('com o prazo cumprido e o nome confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
-    const r = excluir(diasAtras(40), TESTE + '\n');
+  await t.test('a 30 dias do encerramento, com o nome confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
+    const r = excluir(diasAtras(30), TESTE + '\n');
     assert.equal(r.codigo, 0, `o comando não apagou:\n${r.saida}`);
     assert.deepEqual(await contagem(TESTE), { cota: 0, entrega: 0, outbox: 0, taxa: 0 });
     assert.equal(await processado(), '0', 'o evento processado da cooperativa ficou no banco da cobrança');
