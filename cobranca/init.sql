@@ -17,13 +17,19 @@ CREATE TABLE taxa (
 );
 
 -- Idempotencia: cada evento so pode ser processado uma vez. A chave primaria e a trava.
+-- A cooperativa vai na linha para a politica valer aqui tambem (divida D7).
 CREATE TABLE evento_processado (
   evento_id     bigint PRIMARY KEY,
+  tenant_id     text NOT NULL,
   processado_em timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE taxa ENABLE ROW LEVEL SECURITY;
 CREATE POLICY isolamento ON taxa
+  USING (tenant_id = current_setting('app.tenant', true))
+  WITH CHECK (tenant_id = current_setting('app.tenant', true));
+ALTER TABLE evento_processado ENABLE ROW LEVEL SECURITY;
+CREATE POLICY isolamento ON evento_processado
   USING (tenant_id = current_setting('app.tenant', true))
   WITH CHECK (tenant_id = current_setting('app.tenant', true));
 

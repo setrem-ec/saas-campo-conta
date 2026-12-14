@@ -10,7 +10,7 @@ Os dados de uma cooperativa estão em dois bancos (ADR 003): cotas, entregas e e
 
 ## Decisão
 
-Os dados da cooperativa que encerrou o contrato são apagados nos dois bancos, **30 dias depois do encerramento**, por um comando que o operador roda (`ferramentas/excluir-cooperativa.js`). O comando recusa antes do prazo, com data inválida e sem a confirmação, que é o identificador da cooperativa (`burica`), o mesmo do primeiro argumento. Ele conecta com o papel `operador_exclusao`, que só lê e apaga, sob a política por linha da cooperativa da vez.
+Os dados da cooperativa que encerrou o contrato são apagados nos dois bancos, **30 dias depois do encerramento**, por um comando que o operador roda (`ferramentas/excluir-cooperativa.js`). O comando recusa antes do prazo, com data inválida, quando não há dado da cooperativa em nenhum dos dois bancos e sem a confirmação, que é o identificador da cooperativa (`burica`), o mesmo do primeiro argumento. Ele conecta com o papel `operador_exclusao`, que só lê e apaga, sob a política por linha da cooperativa da vez.
 
 **Como conferir,** com o sistema no ar:
 
@@ -18,7 +18,7 @@ Os dados da cooperativa que encerrou o contrato são apagados nos dois bancos, *
 node --test testes/exclusao.test.js
 ```
 
-O teste cria uma cooperativa só de teste, confere as duas recusas, apaga e confere que a Alvorada e a Buricá ficam intactas. O passo a passo à mão está em `../lgpd.md`, seção "Exclusão por cooperativa".
+O teste cria uma cooperativa só de teste, confere as recusas, apaga e confere que a Alvorada e a Buricá ficam intactas. O passo a passo à mão está em `../lgpd.md`, seção "Exclusão por cooperativa".
 
 ## Alternativas descartadas
 
@@ -30,9 +30,11 @@ O teste cria uma cooperativa só de teste, confere as duas recusas, apaga e conf
 
 ## Consequências
 
-- **Melhora:** o dado de quem saiu deixa de existir nos dois bancos, e o banco impede o comando de apagar linha de outra cooperativa. A exceção é a `evento_processado`, que não tem a cooperativa na linha: lá, quem limita é o comando (`../dividas.md`, D7).
-- **Melhora:** duas recusas antes de apagar (prazo e confirmação), cada uma com teste.
+- **Melhora:** o dado de quem saiu deixa de existir nos dois bancos, e o banco impede o comando de apagar linha de outra cooperativa. Desde 12/12/2026, isso vale também para a `evento_processado`.
+- **Melhora:** quatro recusas antes de apagar (data, prazo, cooperativa sem dado e confirmação), cada uma com teste.
 - **Piora:** depende de uma pessoa lembrar e rodar o comando, e a data de encerramento é digitada.
 - **Piora:** sem transação única, uma falha no meio deixa a exclusão pela metade. A cobrança confirma primeiro; rodar de novo termina o trabalho.
 - **Piora:** o comando não tira o acesso. O usuário e o token da cooperativa continuam no gateway (`../lgpd.md`, "Limites").
-- **Fica aberto:** as dívidas D6 a D9 de `../dividas.md`. Uma delas: a pergunta do comando diz "nome", e o que confere é o identificador.
+- **Fica aberto:** a dívida D8 de `../dividas.md`: um evento que ainda está na fila quando o comando roda.
+
+**Histórico:** 12/12/2026: cooperativa sem dado passou a ser recusada, a pergunta passou a dizer "identificador", e a `evento_processado` ganhou a cooperativa na linha (D6, D7 e D9).

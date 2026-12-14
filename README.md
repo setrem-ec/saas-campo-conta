@@ -175,7 +175,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 162`, em cerca de 1 minuto.
+**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 172`, em cerca de 1 minuto.
 
 | Arquivo | Confere que |
 |---|---|
@@ -189,8 +189,8 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, não vira taxa |
 | painel | o painel do laboratório recusa quem não manda o usuário e o segredo de operador, e a troca pedida por outro site |
 | outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
-| exclusão | o comando de operador recusa antes de 30 dias, com data inválida e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
-| papéis | cada papel do banco faz só o que precisa (ADRs 002, 015 e 017) |
+| exclusão | o comando de operador recusa antes de 30 dias, com data inválida, com cooperativa sem dado e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
+| papéis | cada papel do banco faz só o que precisa, e só alcança o evento processado da cooperativa da vez (ADRs 002, 015 e 017) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -230,3 +230,4 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |
 | Mudei um `init.sql` e nada mudou | O SQL só roda quando o banco é criado | `docker compose down -v` e subir de novo |
 | Depois de atualizar o repositório, a entrega grava, mas a taxa nunca aparece, e o log da produção repete `cobranca indisponivel (password authentication failed for user "app_relay")` | O banco foi criado com uma versão anterior à atualização de 09/12/2026 (PR #16), sem o papel do relay (ADR 015). O defeito não está na cobrança | `docker compose down -v` e subir de novo (`docs/dividas.md`, D11) |
+| O mesmo sintoma, com `cobranca respondeu 500` no log da produção e `column "tenant_id" of relation "evento_processado" does not exist` no da cobrança | O banco foi criado antes de a `evento_processado` ganhar a cooperativa na linha (12/12/2026) | `docker compose down -v` e subir de novo |
