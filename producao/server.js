@@ -152,8 +152,14 @@ http.createServer(async (req, res) => {
       return responder(res, 200, chaves);
     }
     if (caminho === '/interno/fila') {
-      const r = await poolRelay.query('SELECT count(*)::int AS pendentes FROM outbox WHERE enviado_em IS NULL');
-      return responder(res, 200, r.rows[0]);
+      // Por motivo: sem motivo, o evento espera entrega; com motivo, a cobranca o recusou (ADR 018).
+      const { rows } = await poolRelay.query('SELECT motivo_recusa AS motivo, count(*)::int AS n FROM outbox WHERE enviado_em IS NULL GROUP BY 1');
+      const pendentes = rows.find(l => l.motivo === null)?.n || 0;
+      const recusas = rows.filter(l => l.motivo !== null);
+      if (recusas.length === 0) return responder(res, 200, { pendentes });
+      return responder(res, 200, {
+        pendentes, recusados: recusas.reduce((soma, l) => soma + l.n, 0), motivos: Object.fromEntries(recusas.map(l => [l.motivo, l.n])),
+      });
     }
 
     if (!tenant) return responder(res, 400, { erro: 'requisicao sem tenant: so o gateway fala com este servico' });
