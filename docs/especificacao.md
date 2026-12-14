@@ -60,6 +60,7 @@ Um produto com uma porta só. Quem chama se identifica com um token; o sistema d
 - **Dentro, o tenant viaja de duas formas:** em cabeçalho, nas chamadas síncronas; dentro do próprio evento, na comunicação assíncrona, porque ali não há pedido de usuário.
 - **Isolamento em duas camadas.** A aplicação filtra por tenant; o banco aplica uma política por linha que consulta o tenant declarado no início de cada transação. O serviço conecta com um papel que não é dono das tabelas.
 - **Evento na mesma transação da entrega** (outbox). Um laço dentro da produção entrega os eventos pendentes, em ordem, com recuo crescente quando a cobrança não responde. A entrega é "pelo menos uma vez".
+- **O evento que a cobrança recusa não para a fila** (ADR 018, desde 13/12/2026). Se o defeito é do evento, o laço o separa, com data e motivo, e segue com os outros. Se a falha é outra, ele espera e tenta de novo. Não há reenvio do evento separado: a entrega dele fica sem taxa até alguém agir (dívida D18).
 - **Consumidor idempotente.** A cobrança registra o identificador de cada evento processado; a chave primária impede o segundo processamento.
 - **Limite por tenant no gateway, com fila:** um teto de pedidos em andamento por tenant, em duas faixas: 40 nas rotas comuns e 8 no relatório pesado. O excedente espera numa fila do próprio tenant (80 e 64 lugares). Só é recusado com a fila cheia ou depois de 5 s de espera (ADR 012, que substitui o 008).
 - **Composição no gateway** para o relatório, com prazo por chamada e resposta parcial.
@@ -94,11 +95,24 @@ Toda rota, exceto `/saude`, `POST /login` e os três arquivos da tela (`/`, `/ap
 
 Desde 06/12/2026, o teste de contrato (`cobranca/testes/contrato-evento.test.js`) confere esses campos, menos `payload.safra`: ele viaja no evento, mas a cobrança não o grava. Sem um dos outros, a cobrança recusa o evento e diz qual campo falta.
 
+O que a cobrança responde a um evento, na rota interna `POST /eventos`, e o que a produção faz:
+
+| Resposta | Quando | O que a produção faz |
+|---|---|---|
+| 200 | a taxa foi gerada, ou o evento já tinha sido processado | marca como entregue |
+| 422 | evento assinado, mas fora do contrato; `erro` diz qual campo | separa o evento, com data e motivo, e segue |
+| 401 | assinatura ausente ou inválida | espera e tenta de novo; o motivo vai ao log |
+| 500, ou sem resposta | falha da própria cobrança: banco, queda, lentidão | espera e tenta de novo |
+
+### O que o `/fila` do painel mostra
+
+`GET /fila`, na porta 8081, responde `{"pendentes":N}`: os eventos que esperam entrega. Quando há evento recusado, a resposta ganha `recusados`, com a quantidade, e `motivos`, com a quantidade por motivo. O recusado não conta como pendente, e o conteúdo do evento não aparece.
+
 ## Decisões de teste
 
 A suíte roda a cada push (ADR 011), em dois andares:
 - **Unidade:** a regra da cota, a regra da taxa e o contrato do evento entre produção e cobrança, sem banco e sem rede (`pass 29`).
-- **Com o sistema no ar:** doze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 172`). A lista está no `README.md`, em "Rodar os testes".
+- **Com o sistema no ar:** treze arquivos, um por pergunta, de isolamento a papéis do banco (`pass 181`). A lista está no `README.md`, em "Rodar os testes".
 
 O primeiro teste automatizado foi o de isolamento entre tenants (`testes/isolamento.test.js`), em 12/11/2026. Até então, tudo era conferido pelo roteiro dos seis experimentos, executado à mão em 10/10. O que falta testar está em `plano-de-testes.md`.
 

@@ -21,6 +21,6 @@ Ao registrar a entrega, a Produção grava na **mesma transação** a cota atual
 - **Piora:** a taxa aparece instantes depois da entrega, não junto (consistência eventual). Quem pede `/taxas` logo após o `POST` pode não vê-la ainda.
 - **Piora:** a entrega é "pelo menos uma vez": se o relay cair entre enviar e anotar, o evento vai de novo. Por isso existe o ADR 006.
 - **Piora:** o relay roda dentro da Produção e conhece o endereço da Cobrança; um segundo interessado no evento exigiria mudar o produtor (defeito C11, ADR 010).
-- **Piora:** um evento que a Cobrança sempre recuse trava o envio de todos os eventos pendentes; não há fila morta.
+- **Piora:** um evento que a Cobrança sempre recuse trava o envio de todos os eventos pendentes; não há fila morta. **Resolvido em 13/12/2026 (ADR 018):** o evento recusado é separado, e os outros seguem.
 
-**Histórico:** 12/11/2026: o Contexto ganhou o número do cenário Q1; "fila" virou "eventos pendentes", para a palavra ficar só com a fila da balança.
+**Histórico:** 12/11/2026: o Contexto ganhou o número do cenário Q1; "fila" virou "eventos pendentes", para a palavra ficar só com a fila da balança. 13/12/2026: o evento recusado deixou de travar os outros (ADR 018).

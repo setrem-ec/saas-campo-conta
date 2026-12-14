@@ -15,9 +15,9 @@ A `outbox` ganha a mesma política por linha da `cota` e da `entrega`, e o relay
 | Papel | O que faz na `outbox` | O que vê |
 |---|---|---|
 | `app_producao` (as requisições) | grava o evento, na transação da entrega | só a cooperativa da vez (`app.tenant`) |
-| `app_relay` (o relay) | lê os pendentes e marca `enviado_em` | todas as cooperativas |
+| `app_relay` (o relay) | lê os pendentes e marca `enviado_em`; desde 13/12/2026, também a recusa (`recusado_em` e `motivo_recusa`, ADR 018) | todas as cooperativas |
 
-O `app_relay` não lê nem grava `cota` e `entrega`, e na `outbox` só pode mudar a coluna `enviado_em`. O `app_producao` perdeu o `UPDATE` na `outbox`, que só o relay usava. A rota interna `/interno/fila`, que conta os eventos pendentes para o painel, também usa a conexão do relay.
+O `app_relay` não lê nem grava `cota` e `entrega`, e na `outbox` só pode mudar a coluna `enviado_em` e, desde 13/12/2026, as duas da recusa; o conteúdo do evento, nunca. O `app_producao` perdeu o `UPDATE` na `outbox`, que só o relay usava. A rota interna `/interno/fila`, que conta os eventos pendentes e os recusados para o painel, também usa a conexão do relay.
 
 **Como conferir,** com o sistema no ar: `node --test testes/outbox.test.js`. O teste registra uma entrega da Alvorada e consulta a `outbox` com cada papel.
 
@@ -34,3 +34,5 @@ O `app_relay` não lê nem grava `cota` e `entrega`, e na `outbox` só pode muda
 - **Piora:** um papel a mais no banco, com senha de bancada (`lab`), e um pool de conexão com outro usuário. Quem ler `producao/server.js` precisa saber que o relay não é o `app_producao`.
 - **Piora:** o relay continua lendo o evento de todas as cooperativas. Um defeito que fizesse o relay mandar evento para fora leva dado de todas.
 - **Piora:** a política não vale para o `postgres`, o superusuário da bancada. Ele continua vendo tudo, como nos experimentos da aula.
+
+**Histórico:** 13/12/2026: o papel do relay ganhou a permissão de marcar o evento recusado (ADR 018).
