@@ -4,6 +4,8 @@
 
 > **Aviso de 07/12/2026.** O painel do laboratório (porta 8081) passou a pedir o segredo de operador (`docs/seguranca-enc15.md`, achado P1). Os comandos da 8081 abaixo já levam `-u operador:bancada-operador`; sem isso, a resposta é `401`. Em 15/10 o painel não pedia nada.
 
+> **Aviso de 14/12/2026.** O sistema só sobe com os segredos de bancada no arquivo `.env`. Na raiz do repositório, uma vez: `Copy-Item exemplo.env .env` (macOS e Linux: `cp exemplo.env .env`). Em 15/10 esse passo não existia.
+
 **O que é:** os comandos e as perguntas dos experimentos do encontro de 15/10: abertura (19h15), experimentos cada um na sua máquina e fechamento (21h15). Sem o sistema rodando, sente ao lado de quem tem; o registro continua individual. **O que não é:** o lugar das respostas. Elas vão no `registro-enc11.md` (nesta mesma pasta), copiado para o repositório do seu PI como `docs/registro-enc11-<seu-primeiro-nome>.md`. Dúvida: levante a mão; o professor circula.
 
 - [ ] Sistema no ar (passo "Antes do encontro" do `README.md` da raiz do repositório).

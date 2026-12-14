@@ -11,7 +11,7 @@ Até 03/12/2026, o CampoConta só se usava por `curl`, com 2 tokens fixos, um po
 O gateway troca usuário e senha por um JWT assinado por ele, com o tenant dentro e prazo de 1 hora (`POST /login`), e serve uma tela de três arquivos em `/`.
 
 - O usuário e a senha vão só no corpo. O que vier no endereço é ignorado, porque endereço fica em histórico e em log.
-- A assinatura é HMAC-SHA256, com o segredo `JWT_SEGREDO`, de variável de ambiente. Sem ele, o gateway não sobe. O valor `bancada-jwt` é de bancada.
+- A assinatura é HMAC-SHA256, com o segredo `JWT_SEGREDO`, de variável de ambiente. Sem ele, o gateway não sobe. O valor `bancada-jwt`, do `exemplo.env`, é de bancada.
 - O token da tela vive na memória da página. Recarregar pede login de novo.
 - Os tokens fixos `tok-alvorada` e `tok-burica` continuam valendo, para os comandos da demo e dos experimentos.
 - O painel do laboratório (8081) fica fora da tela: não faz parte do produto.
@@ -42,4 +42,4 @@ O gateway troca usuário e senha por um JWT assinado por ele, com o tenant dentr
 - **Piora:** a tela consulta o gateway a cada 2 segundos, por coluna, e ocupa uma vaga do limite da cooperativa (ADR 012). Feche a tela antes de rodar a suíte.
 - **Piora:** o que a tela mostra não tem teste automático; a suíte só confere que os três arquivos abrem e os cabeçalhos deles. Foi conferida no navegador em 03/12/2026 e em 12/12/2026.
 
-**Histórico:** 12/12/2026: cabeçalhos de segurança da tela (D2). 13/12/2026: recusa de cooperativa que não existe (D3), limite de senha errada e registro da tentativa recusada (D5), com os números decididos pelo professor.
+**Histórico:** 12/12/2026: cabeçalhos de segurança da tela (D2). 13/12/2026: recusa de cooperativa que não existe (D3), limite de senha errada e registro da tentativa recusada (D5), com os números decididos pelo professor. 14/12/2026: o `JWT_SEGREDO` perdeu o valor padrão no `compose.yaml` (ADR 009).

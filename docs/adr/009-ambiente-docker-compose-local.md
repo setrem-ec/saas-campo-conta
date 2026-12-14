@@ -17,10 +17,10 @@ Tudo sobe com `docker compose up -d --build`, a partir de um `compose.yaml` com 
 
 ## Consequências
 
-- **Melhora:** um comando sobe tudo; `docker compose down -v` volta aos dados de exemplo (história 26).
+- **Melhora:** um comando sobe tudo (desde 14/12/2026, depois de copiar uma vez o `exemplo.env` para `.env`); `docker compose down -v` volta aos dados de exemplo (história 26).
 - **Melhora:** só o gateway é alcançável de fora; os serviços ficam numa rede interna do Compose.
 - **Piora:** a garantia de que "só o gateway fala com os serviços" é da rede do Compose, não do código (defeito C6, ADR 010).
 - **Piora:** os três serviços dividem a mesma imagem e o código de `comum/`, o que tira parte da independência de implantação (defeito C11).
 - **Piora:** o sistema não recarrega o código sozinho; mudou um `.js`, é preciso `docker compose restart <servico>`.
 
-**Histórico:** 12/11/2026: a Decisão passou a citar o contêiner `ferramentas`, que o `compose.yaml` também declara; a alternativa do cluster ficou só com o motivo técnico.
+**Histórico:** 12/11/2026: a Decisão passou a citar o contêiner `ferramentas`, que o `compose.yaml` também declara; a alternativa do cluster ficou só com o motivo técnico. 14/12/2026: os quatro segredos perderam o valor padrão no `compose.yaml`. Sem o `.env`, o Compose recusa subir. O custo é um passo a mais na primeira vez; o ganho é ninguém publicar o sistema, sem perceber, com segredos que estão neste repositório (`../seguranca-enc15.md`, seção 2). Alternativa descartada: manter o padrão com um aviso escrito, que só protege quem lê.

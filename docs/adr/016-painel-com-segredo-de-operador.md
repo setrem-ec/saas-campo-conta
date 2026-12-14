@@ -10,7 +10,7 @@ O painel é usado por pessoa, com `curl.exe` ou com o navegador, nos experimento
 
 ## Decisão
 
-O painel e as rotas `/lab` pedem o segredo de operador no cabeçalho `Authorization`, no formato Basic (usuário `operador`). O segredo vem da variável `SEGREDO_OPERADOR`, com valor de bancada no `compose.yaml`, como os do ADR 013: o serviço sem ele não sobe, e a comparação é em tempo constante. Sem o segredo, a resposta é 401 e nada muda. O gateway repassa o segredo às rotas `/lab`.
+O painel e as rotas `/lab` pedem o segredo de operador no cabeçalho `Authorization`, no formato Basic (usuário `operador`). O segredo vem da variável `SEGREDO_OPERADOR`, com valor de bancada no `exemplo.env`, como os do ADR 013: o serviço sem ele não sobe, e a comparação é em tempo constante. Sem o segredo, a resposta é 401 e nada muda. O gateway repassa o segredo às rotas `/lab`.
 
 **Desde 12/12/2026,** três conferências a mais (dívidas D1, D2 e D4):
 - O nome `operador` faz parte da credencial: o segredo certo com outro nome, ou sem nome, recebe 401.
@@ -45,4 +45,4 @@ O primeiro comando recebe 401; o segundo, as chaves.
 - **Fica aberto:** a rota interna `/interno/fila`, sem porta publicada, continua sem identidade. É o resto do P1.
 - **Exceção ao ADR 013:** o gateway repassa o segredo de operador às rotas `/lab` da produção e da cobrança, no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços. Aqui vale, porque é o pedido de uma pessoa repassado, e não uma chamada de serviço a serviço. Quem está dentro da rede e não tem o segredo continua recebendo 401 nas rotas `/lab` (`testes/interno.test.js`). Se o painel sair da bancada, o repasse passa a ser assinado como no ADR 013.
 
-**Histórico:** 10/12/2026: entrou a exceção ao ADR 013, que um parecer de arquitetura de 09/12/2026 apontou como decisão sem registro. 12/12/2026: usuário conferido, troca de outro site recusada e cabeçalhos de segurança.
+**Histórico:** 10/12/2026: entrou a exceção ao ADR 013, que um parecer de arquitetura de 09/12/2026 apontou como decisão sem registro. 12/12/2026: usuário conferido, troca de outro site recusada e cabeçalhos de segurança. 14/12/2026: o `SEGREDO_OPERADOR` perdeu o valor padrão no `compose.yaml` (ADR 009).
