@@ -1,6 +1,6 @@
 # Especificação do cadastro
 
-**Status:** proposta de 14/12/2026, à espera do aceite do dono do produto. **Nada disto existe no código.** O que o sistema faz hoje está em `especificacao.md`. A decisão de arquitetura está proposta no ADR 019.
+**Status:** aceita pelo dono do produto em 14/12/2026. **Nada disto existe no código ainda.** O que o sistema faz hoje está em `especificacao.md`. A decisão de arquitetura está no ADR 019.
 
 ## Problema
 
@@ -111,7 +111,7 @@ Regras:
 
 O `lgpd.md` diz hoje: "O sistema **não** guarda nome, CPF ou endereço do associado. [...] É uma decisão de minimização: o que não está aqui não vaza daqui." **Guardar o nome revoga a primeira parte.** CPF e endereço continuam fora.
 
-Se esta especificação for aceita:
+Quando o código desta especificação entrar:
 - o nome entra no mapa de dados, com a finalidade (conferir na balança quem está entregando) e a base legal (execução do contrato entre associado e cooperativa);
 - o usuário do sistema passa a ser gravado, com papel e situação;
 - a exclusão por cooperativa apaga os dois;
@@ -153,7 +153,7 @@ Cada critério vira teste antes do código.
 | 11 | Usuários da cooperativa, desativação e exclusão nos três bancos (11 a 13, 15) | não | 80 |
 | 12 | Tela do cadastro, com especificação própria | não | fora do teto |
 
-**O teto de linhas:** o produto tem 954, e o teto é 1.000. O cadastro soma cerca de 355, e o total vai a cerca de 1.310. Proposta: **subir o teto para 1.400.** A estimativa é de quem escreveu, sem medição: se um PR passar dela em mais de um terço, o trabalho para e o dono do produto decide.
+**O teto de linhas:** o produto tem 954, e o teto era 1.000. O cadastro soma cerca de 355, e o total vai a cerca de 1.310. **O teto passa a 1.400,** decisão do dono do produto no aceite. A estimativa é de quem escreveu, sem medição: se um PR passar dela em mais de um terço, o trabalho para e o dono do produto decide.
 
 ## Limites que continuam
 
@@ -169,9 +169,9 @@ Cada critério vira teste antes do código.
 - Provedor de identidade externo (achado P3) e mais de um gateway ao mesmo tempo (ADR 012).
 - Registro de quem registrou cada entrega. O dado passa a ser possível; a decisão é outra.
 
-## Para o dono do produto confirmar no aceite
+## Escolhas confirmadas no aceite
 
-Estas escolhas não foram perguntadas. Cada uma tem uma recomendação já escrita acima.
+Foram propostas por quem escreveu e confirmadas pelo dono do produto em 14/12/2026.
 
 1. O balanceiro vê o nome do associado.
 2. O login novo leva a cooperativa no nome, como `maria@pioneira`.

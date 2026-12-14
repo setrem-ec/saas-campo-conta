@@ -22,6 +22,7 @@ Cada arquivo registra uma decisão no formato do Encontro 02: **contexto** (com 
 | [016](016-painel-com-segredo-de-operador.md) | O painel do laboratório pede um segredo de operador | 3.5 (achado de segurança tratado) |
 | [017](017-exclusao-por-cooperativa-por-comando-de-operador.md) | Os dados da cooperativa que sai são apagados por comando de operador, 30 dias depois do contrato | 1.5 (medida de LGPD) |
 | [018](018-evento-recusado-e-separado-e-a-fila-segue.md) | O evento que a cobrança recusa é separado, com data e motivo, e a fila segue | 2.5 (mensagem que falha sempre) |
+| [019](019-cooperativas-e-usuarios-num-banco-proprio-do-gateway.md) | Cooperativas e usuários moram num banco próprio, que só o gateway acessa (aceito, **ainda não implementado**) | — |
 
 Os ADRs 001 a 010 descrevem o código como ele era no commit `0deac2a`. O 011 é o primeiro escrito no dia da decisão. O 012 é o primeiro que muda o código e o primeiro que substitui outro (o 008). O 013 corrige dois defeitos do ADR 010, e o 015, mais um (o C7). O 016 trata o achado P1 da revisão de segurança, em parte. O 017 foi escrito três dias depois da decisão, quando um parecer apontou que ela não tinha ADR: a mesma lição da confissão abaixo. O 018 fecha a dívida D10. O que as revisões de 09/12/2026 acharam e ficou para depois está em `../dividas.md`.
 

@@ -1,6 +1,6 @@
 # ADR 019 — Cooperativas e usuários moram num banco próprio, que só o gateway acessa
 
-**Status:** proposto em 14/12/2026 · **não implementado** · depende do aceite de `../especificacao-cadastro.md`
+**Status:** aceito em 14/12/2026 · **ainda não implementado** · a especificação está em `../especificacao-cadastro.md`
 
 ## Contexto
 
