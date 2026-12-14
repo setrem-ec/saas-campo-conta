@@ -96,20 +96,29 @@ async function relatorioPesado(tenant) {
 
 // ---- Relay da outbox: le eventos pendentes e entrega para a cobranca, em ordem. ----
 // Entrega "pelo menos uma vez": se a cobranca nao confirmar, tenta de novo com recuo.
+// So o 422 separa o evento (ADR 018): o defeito e dele, e tentar de novo nao resolve. Queda, erro do
+// banco (500) e assinatura recusada (401) nao sao do evento: o relay espera, sem passar adiante.
 async function relay() {
   let recuo = 500;
   for (;;) {
     try {
       const pendentes = (await poolRelay.query(
-        'SELECT id, tipo, tenant_id, payload FROM outbox WHERE enviado_em IS NULL ORDER BY id LIMIT 10')).rows;
+        'SELECT id, tipo, tenant_id, payload FROM outbox WHERE enviado_em IS NULL AND recusado_em IS NULL ORDER BY id LIMIT 10')).rows;
       for (const ev of pendentes) {
         const envios = chaves['relay-duplica'] === 'on' ? 2 : 1; // on = simula o relay que caiu entre enviar e marcar
         const corpo = corpoDoEvento(ev);  // o formato do evento e contrato: producao/evento.js
         // A assinatura cobre o texto exato que viaja: "chamar" envia JSON.stringify(corpo).
         const cabecalhos = { 'x-assinatura': assinar(SEGREDO_EVENTOS, JSON.stringify(corpo)) };
-        for (let i = 0; i < envios; i++) {
+        let recusa = null;
+        for (let i = 0; i < envios && !recusa; i++) {
           const r = await chamar(COBRANCA_URL + '/eventos', { metodo: 'POST', timeoutMs: 2000, cabecalhos, corpo });
-          if (r.status >= 300) throw new Error('cobranca respondeu ' + r.status);
+          if (r.status === 422) recusa = r.corpo?.erro || 'sem motivo na resposta';
+          else if (r.status >= 300) throw new Error(`cobranca respondeu ${r.status}: ${r.corpo?.erro || 'sem motivo'}`);
+        }
+        if (recusa) {
+          await poolRelay.query('UPDATE outbox SET recusado_em = now(), motivo_recusa = $2 WHERE id = $1', [ev.id, recusa]);
+          log(S + '/relay', `evento ${ev.id} (tenant=${ev.tenant_id}) RECUSADO pela cobranca (${recusa}); fica separado, e a fila segue`);
+          continue;
         }
         await poolRelay.query('UPDATE outbox SET enviado_em = now() WHERE id = $1', [ev.id]);
         log(S + '/relay', `evento ${ev.id} (tenant=${ev.tenant_id}) entregue a cobranca` + (envios === 2 ? ' DUAS VEZES' : ''));
@@ -143,8 +152,14 @@ http.createServer(async (req, res) => {
       return responder(res, 200, chaves);
     }
     if (caminho === '/interno/fila') {
-      const r = await poolRelay.query('SELECT count(*)::int AS pendentes FROM outbox WHERE enviado_em IS NULL');
-      return responder(res, 200, r.rows[0]);
+      // Por motivo: sem motivo, o evento espera entrega; com motivo, a cobranca o recusou (ADR 018).
+      const { rows } = await poolRelay.query('SELECT motivo_recusa AS motivo, count(*)::int AS n FROM outbox WHERE enviado_em IS NULL GROUP BY 1');
+      const pendentes = rows.find(l => l.motivo === null)?.n || 0;
+      const recusas = rows.filter(l => l.motivo !== null);
+      if (recusas.length === 0) return responder(res, 200, { pendentes });
+      return responder(res, 200, {
+        pendentes, recusados: recusas.reduce((soma, l) => soma + l.n, 0), motivos: Object.fromEntries(recusas.map(l => [l.motivo, l.n])),
+      });
     }
 
     if (!tenant) return responder(res, 400, { erro: 'requisicao sem tenant: so o gateway fala com este servico' });

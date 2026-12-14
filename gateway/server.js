@@ -255,7 +255,7 @@ http.createServer(async (req, res) => {
 // Pede o segredo de operador (achado P1): curl.exe -u operador:<segredo>. O navegador pede a senha.
 // GET  /chaves               -> estado de todas as chaves
 // POST /chaves/<nome>/<on|off>
-// GET  /fila                 -> eventos da outbox ainda nao entregues
+// GET  /fila                 -> eventos da outbox ainda nao entregues e, se houver, os recusados, por motivo
 // GET  /limite               -> limite por tenant e por faixa: configuracao, pedidos em andamento e na fila
 const DONO = { 'limite-tenant': null, 'filtro-app': PRODUCAO, 'relay-duplica': PRODUCAO, 'idempotencia': COBRANCA };
 const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');

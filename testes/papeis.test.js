@@ -16,13 +16,14 @@ const COTA = "INSERT INTO cota (tenant_id, associado, safra, limite_kg) SELECT '
 const ENTREGA = "INSERT INTO entrega (tenant_id, associado, safra, kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
 const EVENTO = "INSERT INTO outbox (tipo, tenant_id, payload) SELECT 'X', 'alvorada', '{}' WHERE false";
 const TAXA = "INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) SELECT 'alvorada', 1, 'X', 1, 1 WHERE false";
-const PROCESSADO = 'INSERT INTO evento_processado (evento_id) SELECT 1 WHERE false';
+const PROCESSADO = "INSERT INTO evento_processado (evento_id, tenant_id) SELECT 1, 'alvorada' WHERE false";
 
 // "pode" é o controle: sem ele, um papel que nem conecta passaria por bem protegido.
 const PAPEIS = [
   {
     banco: 'producao', papel: 'app_relay', quem: 'o relay',
-    pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false'],
+    pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false',
+      "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false"],
     naoPode: [
       'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', EVENTO,
       "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
@@ -35,7 +36,7 @@ const PAPEIS = [
     pode: ['UPDATE cota SET entregue_kg = 0 WHERE false', ENTREGA, EVENTO],
     naoPode: [
       'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false',
-      'UPDATE outbox SET enviado_em = now() WHERE false',
+      'UPDATE outbox SET enviado_em = now() WHERE false', "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false",
     ],
   },
   {
@@ -87,4 +88,30 @@ test('permissões dos papéis do banco', async (t) => {
         'um papel do sistema é dono de tabela');
     });
   }
+});
+
+// A política por linha da evento_processado (dívida D7): sem ela, o papel da exclusão, usado à mão,
+// apagaria os eventos processados de todas as cooperativas.
+test('evento processado: cada papel só alcança os da cooperativa da vez', async (t) => {
+  const DOIS = 'evento_id IN (987654330, 987654331)';
+  t.after(() => consultar('cobranca', `DELETE FROM evento_processado WHERE ${DOIS}`));
+  await consultar('cobranca', "INSERT INTO evento_processado (evento_id, tenant_id) VALUES (987654330, 'alvorada'), (987654331, 'burica')");
+  const ver = opcoes => consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE ${DOIS}`, opcoes);
+  const apagar = opcoes => consultar('cobranca', `WITH a AS (DELETE FROM evento_processado WHERE ${DOIS} RETURNING 1) SELECT count(*) FROM a`, opcoes);
+
+  for (const papel of ['app_cobranca', 'operador_exclusao']) {
+    await t.test(`${papel} vê só o da cooperativa da vez, e nenhum sem cooperativa`, async () => {
+      assert.equal(await ver({ papel, tenant: 'burica' }), '1');
+      assert.equal(await ver({ papel }), '0');
+    });
+  }
+  await t.test('a cobrança não grava evento em nome de outra cooperativa', async () => {
+    await assert.rejects(consultar('cobranca', "INSERT INTO evento_processado (evento_id, tenant_id) VALUES (987654331, 'alvorada')",
+      { papel: 'app_cobranca', tenant: 'burica' }), /row-level security/);
+  });
+  await t.test('a exclusão apaga só o da cooperativa da vez', async () => {
+    assert.equal(await apagar({ papel: 'operador_exclusao' }), '0');
+    assert.equal(await apagar({ papel: 'operador_exclusao', tenant: 'burica' }), '1');
+    assert.equal(await ver(), '1', 'o evento da Alvorada sumiu');
+  });
 });

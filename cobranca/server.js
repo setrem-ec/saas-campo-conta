@@ -39,7 +39,7 @@ async function processarEvento(evento) {
   return comTenant(tenant, async c => {
     if (chaves.idempotencia === 'on') {
       const novo = await c.query(
-        'INSERT INTO evento_processado (evento_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING evento_id', [id]);
+        'INSERT INTO evento_processado (evento_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING evento_id', [id, tenant]);
       if (novo.rowCount === 0) return { duplicado: true }; // ja vi este evento: confirmo e nao cobro de novo
     }
     const valor = emReais(taxaEmCentavos(kg));  // a regra mora em taxa.js
@@ -85,7 +85,8 @@ http.createServer(async (req, res) => {
         return responder(res, 401, { erro: 'assinatura ausente ou invalida' });
       }
       // O evento sai do corpo assinado, nunca dos parametros do endereco.
-      const evento = JSON.parse(bruto);
+      let evento = null;
+      try { evento = JSON.parse(bruto); } catch { /* nao e JSON: fora do contrato, como o corpo null */ }
       const r = await processarEvento(evento);
       log(S, r.duplicado
         ? `evento ${evento.id} (tenant=${evento.tenant_id}) JA PROCESSADO - ignorado`
@@ -108,6 +109,6 @@ http.createServer(async (req, res) => {
     responder(res, 404, { erro: 'rota desconhecida' });
   } catch (erro) {
     log(S, `req=${rid} ERRO ${erro.message}`);
-    responder(res, 500, { erro: erro.message });
+    responder(res, erro.status || 500, { erro: erro.message });
   }
 }).listen(3000, () => log(S, 'no ar'));

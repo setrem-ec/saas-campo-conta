@@ -24,7 +24,7 @@ O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para 
 - Pedido de dado alheio responde "não encontrado", sem confirmar que o dado existe (cenário Q2 em `atributos-qualidade.md`).
 - Bancos e serviços fora do alcance de fora; só o gateway publica porta, e só na própria máquina (ADR 009).
 - Produção e cobrança recusam o tenant e o evento que não vierem assinados (ADR 013, desde 29/11/2026).
-- A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026).
+- A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026). O evento que a cobrança recusa fica guardado nela, como os entregues, e sai na exclusão da cooperativa; o painel e o log mostram o motivo, nunca o código do associado nem o peso (ADR 018).
 - Exclusão dos dados da cooperativa que encerrou o contrato, por comando de operador (seção abaixo, desde 07/12/2026).
 
 ## Exclusão por cooperativa
@@ -36,10 +36,10 @@ docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --
 ```
 
 - **O que apaga:** tudo da cooperativa, nos dois bancos. Cotas, entregas e eventos (`outbox`) no banco da produção; taxas e eventos processados no banco da cobrança.
-- **Como confirma:** o comando pede o identificador da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`, sem acento), e só segue se ele conferir. A pergunta do comando diz "nome", mas `Buricá`, como aparece na tela, é recusado (`dividas.md`, D9). A decisão está no ADR 017.
-- **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida e com o nome que não confere.
-- **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez. A exceção é a `evento_processado`, que não tem a cooperativa na linha. O comando apaga nela só os eventos da cooperativa pedida, mas o papel usado à mão alcançaria todas (`dividas.md`, D7).
-- **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as duas recusas, a exclusão nos dois bancos e que a Alvorada e a Buricá ficam intactas.
+- **Como confirma:** o comando pede o identificador da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`, sem acento), e só segue se ele conferir. `Buricá`, como aparece na tela, é recusado. A decisão está no ADR 017.
+- **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida, quando não há dado da cooperativa em nenhum dos dois bancos (identificador errado, ou dados já apagados) e com o identificador que não confere na confirmação.
+- **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez, nas cinco tabelas (a `evento_processado` entrou em 12/12/2026).
+- **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as recusas, a exclusão nos dois bancos, a sobra de uma exclusão pela metade e que a Alvorada e a Buricá ficam intactas.
 
 Limites:
 

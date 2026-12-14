@@ -126,7 +126,7 @@ No navegador, `http://localhost:8081/chaves` abre uma janela de senha: usuário 
 | `idempotencia` | on | off: a cobrança não confere se já processou o evento. Só tem efeito com `relay-duplica` on: a taxa da entrega nova aparece em dobro em `/taxas` |
 | `limite-tenant` | on | off: o gateway não limita mais os pedidos de cada tenant, e ninguém espera na fila. Usado em aula com `ferramentas/inundar.js` |
 
-`curl.exe -u operador:bancada-operador http://localhost:8081/fila` mostra os eventos que esperam entrega. `curl.exe -u operador:bancada-operador http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
+`curl.exe -u operador:bancada-operador http://localhost:8081/fila` mostra os eventos que esperam entrega e, se houver, quantos a cobrança recusou e por quê (ADR 018). `curl.exe -u operador:bancada-operador http://localhost:8081/limite` mostra, por tenant, o teto e a fila das duas faixas, e os pedidos em andamento e esperando.
 
 ### Os números do limite
 
@@ -177,7 +177,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 178`, em cerca de 2 minutos: o teste do login espera 1 minuto de verdade.
+**Com o sistema no ar:** treze arquivos, um por pergunta. O esperado é `pass 197`, em cerca de 2 minutos e meio: o teste do login espera 1 minuto de verdade.
 
 | Arquivo | Confere que |
 |---|---|
@@ -188,11 +188,12 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
 | login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401; depois de 5 senhas erradas seguidas, o usuário espera 1 minuto; a tela traz os cabeçalhos de segurança (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
-| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, não vira taxa |
+| interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, recebe 422 e não vira taxa |
 | painel | o painel do laboratório recusa quem não manda o usuário e o segredo de operador, e a troca pedida por outro site |
 | outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
-| exclusão | o comando de operador recusa antes de 30 dias, com data inválida e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
-| papéis | cada papel do banco faz só o que precisa (ADRs 002, 015 e 017) |
+| evento recusado | o evento que a cobrança recusa fica guardado, com motivo, aparece no painel e não para a taxa de nenhuma cooperativa (ADR 018) |
+| exclusão | o comando de operador recusa antes de 30 dias, com data inválida, com cooperativa sem dado e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
+| papéis | cada papel do banco faz só o que precisa, e só alcança o evento processado da cooperativa da vez (ADRs 002, 015 e 017) |
 
 ```powershell
 node --test --test-concurrency=1 "testes/*.test.js"
@@ -206,7 +207,7 @@ Sem o Node 22? Rode por dentro do Compose, só com o Docker:
 docker compose run --rm -v "./testes:/app/testes:ro" -w /app/testes ferramentas node --test --test-concurrency=1
 ```
 
-Cada execução registra oito entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
+Cada execução registra dez entregas de 1 kg e as taxas delas; `docker compose down -v` volta aos dados de exemplo.
 
 A decisão do pipeline está em `docs/adr/011-a-suite-roda-a-cada-push.md`; o que tem teste e o que falta, em `docs/plano-de-testes.md`.
 
@@ -232,3 +233,6 @@ docker compose down -v     # desliga e volta aos dados de exemplo
 | Mudei um `.js` e nada mudou | O serviço não recarrega sozinho | `docker compose restart <servico>` |
 | Mudei um `init.sql` e nada mudou | O SQL só roda quando o banco é criado | `docker compose down -v` e subir de novo |
 | Depois de atualizar o repositório, a entrega grava, mas a taxa nunca aparece, e o log da produção repete `cobranca indisponivel (password authentication failed for user "app_relay")` | O banco foi criado com uma versão anterior à atualização de 09/12/2026 (PR #16), sem o papel do relay (ADR 015). O defeito não está na cobrança | `docker compose down -v` e subir de novo (`docs/dividas.md`, D11) |
+| O mesmo sintoma, com `cobranca respondeu 500` no log da produção e `column "tenant_id" of relation "evento_processado" does not exist` no da cobrança | O banco foi criado antes de a `evento_processado` ganhar a cooperativa na linha (12/12/2026) | `docker compose down -v` e subir de novo |
+| O mesmo sintoma, com `cobranca indisponivel (column "recusado_em" does not exist)` no log da produção | O banco foi criado antes de a `outbox` ganhar a marca do evento recusado (13/12/2026, ADR 018) | `docker compose down -v` e subir de novo |
+| Uma entrega ficou sem taxa, e as outras não | A cobrança recusou o evento dela. O `/fila` do painel diz quantos são e o motivo, e o log da produção diz qual evento | Não há reenvio (`docs/dividas.md`, D18). O evento segue guardado na `outbox` |

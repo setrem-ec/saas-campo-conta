@@ -30,13 +30,17 @@ CREATE TABLE entrega (
 
 -- Outbox: o evento e gravado NA MESMA TRANSACAO da entrega. Um processo a parte
 -- (o relay, dentro do servico producao) le daqui e entrega para a cobranca.
+-- O evento que a cobranca recusa fica aqui, com data e motivo, e nao segura os outros (ADR 018).
 CREATE TABLE outbox (
   id         bigserial PRIMARY KEY,
   tipo       text NOT NULL,
   tenant_id  text NOT NULL,
   payload    jsonb NOT NULL,
   criado_em  timestamptz NOT NULL DEFAULT now(),
-  enviado_em timestamptz
+  enviado_em timestamptz,
+  recusado_em   timestamptz,
+  motivo_recusa text,
+  CHECK ((recusado_em IS NULL) = (motivo_recusa IS NULL))  -- recusa sempre tem motivo
 );
 
 -- Segunda camada de isolamento: mesmo que o codigo esqueca o WHERE tenant_id,
@@ -58,7 +62,7 @@ CREATE POLICY relay ON outbox TO app_relay USING (true);
 
 GRANT SELECT, INSERT, UPDATE ON cota, entrega TO app_producao;
 GRANT SELECT, INSERT ON outbox TO app_producao;
-GRANT SELECT, UPDATE (enviado_em) ON outbox TO app_relay;  -- le e marca como enviado; nada mais
+GRANT SELECT, UPDATE (enviado_em, recusado_em, motivo_recusa) ON outbox TO app_relay;  -- le e marca como enviado ou recusado; nada mais
 GRANT SELECT, DELETE ON cota, entrega, outbox TO operador_exclusao;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_producao;
 
