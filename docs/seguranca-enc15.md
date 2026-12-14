@@ -81,7 +81,7 @@ O Semgrep (regras `p/default`) e um teste de robustez acharam outros problemas:
 |---|---|
 | **P1, corrigido em parte em 07/12/2026.** O painel do laboratório (8081) e as rotas `/lab` e `/interno/fila` mudavam ou mostravam o estado do laboratório sem pedir identidade. Na bancada, nada disso sai da máquina | **corrigido** com teste antes: `2f6e7c0` (red) e `a74c5e5` (green). O painel e as rotas `/lab` pedem o segredo de operador (`SEGREDO_OPERADOR`, no cabeçalho `Authorization` Basic: `curl.exe -u operador:<segredo>`), com valor de bancada no `compose.yaml`, como os segredos do ADR 013. **Fica aberta** a `/interno/fila`, que só devolve quantos eventos esperam e não publica porta. Responsável: o dono do produto |
 | **P2, corrigido em 29/11/2026.** Produção e cobrança confiavam no `x-tenant-id` e no tenant escrito no evento, viesse de quem viesse (defeitos C1 e C6 do ADR 010) | **corrigido** com teste antes: `3559d74` e `224088d` (evento), `0e6b6ef` e `95971e8` (tenant). Assinatura HMAC (ADR 013), com os limites escritos lá |
-| **P3.** A autenticação é de bancada: tokens fixos e usuários com senha em texto, no código do gateway. O JWT do ADR 014 tem prazo, mas quem o emite é o próprio gateway, sem limite de tentativas | Trocar por JWT de um provedor de identidade. Fica para depois da disciplina, registrado aqui e no comentário do gateway. Responsável: o dono do produto |
+| **P3.** A autenticação é de bancada: tokens fixos e usuários com senha em texto, no código do gateway. O JWT do ADR 014 tem prazo, mas quem o emite é o próprio gateway. Desde 13/12/2026, há limite de senha errada (dívida D5); faltam o provedor, a troca de senha e o cancelamento de token | Trocar por JWT de um provedor de identidade. Fica para depois da disciplina, registrado aqui e no comentário do gateway. Responsável: o dono do produto |
 
 ## 6. Revisão de 09/12/2026
 
@@ -90,9 +90,9 @@ Depois do login (ADR 014), do painel com segredo (ADR 016), da outbox com polít
 - **Token forjado:** o gateway recusou o token com a cooperativa trocada, sem assinatura (`alg: none`), assinado com outro segredo, vencido e de outro emissor.
 - **Achados:** um aviso e cinco dívidas, todos baixos na bancada.
   - O aviso é o do valor padrão dos segredos (seção 2).
-  - As cinco dívidas (D1 a D5) estão em `dividas.md`, com o motivo de cada uma e o prazo: depois de 17/12/2026, ou junto com o P3. Em 12/12/2026, a D1, a D2 e a D4 foram corrigidas com teste antes; seguem abertas a D3 e a D5.
+  - As cinco dívidas (D1 a D5) estão em `dividas.md`, com o motivo de cada uma e o prazo: depois de 17/12/2026, ou junto com o P3. Em 12/12/2026, a D1, a D2 e a D4 foram corrigidas com teste antes; em 13/12/2026, a D3 e a D5, também com teste antes.
 
-**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas. **Em 12/12/2026,** 3 das 5 dívidas estão corrigidas.
+**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas. **Em 13/12/2026,** as 5 dívidas estão corrigidas.
 
 ## Ligação com a LGPD
 
