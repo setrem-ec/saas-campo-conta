@@ -113,11 +113,11 @@ async function relay() {
         for (let i = 0; i < envios && !recusa; i++) {
           const r = await chamar(COBRANCA_URL + '/eventos', { metodo: 'POST', timeoutMs: 2000, cabecalhos, corpo });
           if (r.status === 422) recusa = r.corpo?.erro || 'sem motivo na resposta';
-          else if (r.status >= 300) throw new Error('cobranca respondeu ' + r.status);
+          else if (r.status >= 300) throw new Error(`cobranca respondeu ${r.status}: ${r.corpo?.erro || 'sem motivo'}`);
         }
         if (recusa) {
           await poolRelay.query('UPDATE outbox SET recusado_em = now(), motivo_recusa = $2 WHERE id = $1', [ev.id, recusa]);
-          log(S + '/relay', `evento ${ev.id} (tenant=${ev.tenant_id}) RECUSADO pela cobranca: ${recusa}; fica separado, e a fila segue`);
+          log(S + '/relay', `evento ${ev.id} (tenant=${ev.tenant_id}) RECUSADO pela cobranca (${recusa}); fica separado, e a fila segue`);
           continue;
         }
         await poolRelay.query('UPDATE outbox SET enviado_em = now() WHERE id = $1', [ev.id]);
