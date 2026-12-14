@@ -33,7 +33,7 @@ O que a sua unidade de PI entrega nas quatro Etapas, feito para o CampoConta. **
 
 **A tela (`http://localhost:8080`) e o login não são itens de nenhuma Etapa.** Existem para ver o isolamento lado a lado (`adr/014`). O seu PI não perde nota por não ter tela.
 
-A `especificacao.md` não é cobrada: mostra como descrever o que o sistema promete antes de mudá-lo.
+A `especificacao.md` não é cobrada: mostra como descrever o que o sistema promete antes de mudá-lo. A `especificacao-cadastro.md` faz isso com algo que ainda não existe: foi aceita em 14/12/2026, antes do código.
 
 ## Se você tem uma hora
 
