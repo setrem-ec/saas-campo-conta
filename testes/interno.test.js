@@ -150,6 +150,19 @@ test('evento assinado, mas fora do contrato', async (t) => {
         'o evento recusado ficou marcado como processado');
     });
   }
+  const mandar = corpo => pedirDentro('cobranca', '/eventos', {
+    metodo: 'POST', corpo, cabecalhos: { 'x-assinatura': assinar(SEGREDO_EVENTOS, corpo) },
+  });
+  for (const corpo of ['isto não é JSON', 'null']) {
+    await t.test(`corpo assinado que não é evento (${corpo}) também recebe 422`, async () => {
+      assert.equal((await mandar(corpo)).status, 422);
+    });
+  }
+  // O peso cabe no contrato e não cabe na coluna do banco: a falha é do banco, e o relay tem de tentar de novo.
+  await t.test('evento certo que o banco não consegue gravar recebe 500, e não 422', async () => {
+    const r = await mandar(JSON.stringify({ ...certo, id: 987654324, payload: { ...certo.payload, kg: 3000000000 } }));
+    assert.equal(r.status, 500, JSON.stringify(r.corpo));
+  });
 });
 
 // Robustez por dentro da rede. Estes pedidos não têm assinatura, e não podem derrubar o serviço.
