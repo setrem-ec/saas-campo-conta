@@ -175,7 +175,7 @@ A suíte tem dois andares.
 node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 ```
 
-**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 142`, em cerca de 1 minuto.
+**Com o sistema no ar:** doze arquivos, um por pergunta. O esperado é `pass 162`, em cerca de 1 minuto.
 
 | Arquivo | Confere que |
 |---|---|
@@ -184,10 +184,10 @@ node --test "producao/testes/*.test.js" "cobranca/testes/*.test.js"
 | integração | cada defesa segura sozinha: a política do banco sem o filtro do código; a cobrança com o mesmo evento duas vezes |
 | fila | o pedido acima do limite espera em vez de falhar |
 | autorização | toda rota recusa pedido sem token válido, e o cabeçalho de tenant forjado não muda o tenant |
-| login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401 (ADR 014) |
+| login | o login só aceita a senha certa, no corpo, e o token forjado recebe 401; a tela traz os cabeçalhos de segurança (ADR 014) |
 | robustez | o endereço malformado recebe 400, o token `constructor` recebe 401, e o gateway continua no ar |
 | interno | quem está dentro da rede, sem assinatura, não lê nem grava (ADR 013), sem o segredo de operador não muda as rotas `/lab`, e um corpo cortado não derruba o serviço; e o evento assinado, mas fora do contrato, não vira taxa |
-| painel | o painel do laboratório recusa quem não manda o segredo de operador |
+| painel | o painel do laboratório recusa quem não manda o usuário e o segredo de operador, e a troca pedida por outro site |
 | outbox | a produção vê só os eventos da cooperativa da vez, e o relay, com papel próprio, lê todos (ADR 015) |
 | exclusão | o comando de operador recusa antes de 30 dias, com data inválida e sem confirmação, e apaga só a cooperativa pedida (`docs/lgpd.md`) |
 | papéis | cada papel do banco faz só o que precisa (ADRs 002, 015 e 017) |

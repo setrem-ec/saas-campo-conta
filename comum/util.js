@@ -70,9 +70,9 @@ function assinaturaConfere(segredo, texto, assinatura) {
 // manda, e o que o navegador manda depois de pedir a senha. Sem o segredo, 401 e o pedido de senha.
 function operadorConfere(req, res, segredo) {
   const [tipo, valor] = String(req.headers.authorization || '').split(' ');
-  const senha = Buffer.from(String(valor || ''), 'base64').toString().replace(/^operador:/, '');
-  const recebida = Buffer.from(/^Basic$/i.test(tipo) ? senha : '');
-  const esperada = Buffer.from(segredo);
+  // Compara usuario e segredo juntos: o segredo certo com outro usuario nao entra (divida D4).
+  const recebida = Buffer.from(/^Basic$/i.test(tipo) ? String(valor || '') : '', 'base64');
+  const esperada = Buffer.from('operador:' + segredo);
   if (recebida.length === esperada.length && crypto.timingSafeEqual(recebida, esperada)) return true;
   res.setHeader('WWW-Authenticate', 'Basic realm="painel do laboratorio", charset="UTF-8"');
   responder(res, 401, { erro: 'falta o segredo de operador: curl.exe -u operador:<segredo>' });

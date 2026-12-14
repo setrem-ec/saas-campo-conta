@@ -40,6 +40,14 @@ const ESTATICOS = {
   '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
 };
 
+// Cabecalhos de seguranca (divida D2). A tela so carrega arquivo do proprio endereco e nao abre num
+// quadro de outro site. O painel so devolve dados: nada carrega.
+const CABECALHOS_TELA = {
+  'Content-Security-Policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+};
+const POLITICA_PAINEL = "default-src 'none'; frame-ancestors 'none'";
+
 // Rota -> servico dono. E a "descoberta de servico" na forma mais simples:
 // o gateway conhece os servicos pelo NOME (producao, cobranca), nao pelo endereco.
 const ROTAS = [
@@ -138,7 +146,7 @@ async function login(req, res) {
 function servirTela(res, [arquivo, tipo]) {
   fs.readFile(path.join(__dirname, 'public', arquivo), (erro, conteudo) => {
     if (erro) return responder(res, 404, { erro: 'tela nao encontrada' });
-    res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-store', ...CABECALHOS_TELA });
     res.end(conteudo);
   });
 }
@@ -228,11 +236,16 @@ const DONO = { 'limite-tenant': null, 'filtro-app': PRODUCAO, 'relay-duplica': P
 const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');
 // O painel repassa o segredo as rotas /lab da producao e da cobranca, que tambem o pedem.
 const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + SEGREDO_OPERADOR).toString('base64') };
+// O navegador manda a senha guardada ate num pedido feito por pagina de outro site; o Origin diz de
+// que pagina o pedido saiu. Sem Origin e o curl: segue (divida D1).
+const deOutroSite = req => req.headers.origin !== undefined && req.headers.origin !== 'http://' + req.headers.host;
 
 http.createServer(async (req, res) => {
+  res.setHeader('Content-Security-Policy', POLITICA_PAINEL);
   const url = lerUrl(req);
   if (!url) return responder(res, 400, { erro: 'endereco invalido' });
   if (!operadorConfere(req, res, SEGREDO_OPERADOR)) return;
+  if (req.method !== 'GET' && deOutroSite(req)) return responder(res, 403, { erro: 'troca pedida por outro site' });
   const caminho = url.pathname;
   try {
     if (caminho === '/fila') {

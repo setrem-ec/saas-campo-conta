@@ -90,9 +90,9 @@ Depois do login (ADR 014), do painel com segredo (ADR 016), da outbox com polít
 - **Token forjado:** o gateway recusou o token com a cooperativa trocada, sem assinatura (`alg: none`), assinado com outro segredo, vencido e de outro emissor.
 - **Achados:** um aviso e cinco dívidas, todos baixos na bancada.
   - O aviso é o do valor padrão dos segredos (seção 2).
-  - As cinco dívidas (D1 a D5) estão em `dividas.md`, com o motivo de cada uma e o prazo: depois de 17/12/2026, ou junto com o P3.
+  - As cinco dívidas (D1 a D5) estão em `dividas.md`, com o motivo de cada uma e o prazo: depois de 17/12/2026, ou junto com o P3. Em 12/12/2026, a D1, a D2 e a D4 foram corrigidas com teste antes; seguem abertas a D3 e a D5.
 
-**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas.
+**Resumo de 10/12/2026:** aos 8 corrigidos, 1 em parte, 1 planejado e 4 falsos positivos de cima, somam-se 1 aviso e 5 dívidas declaradas. **Em 12/12/2026,** 3 das 5 dívidas estão corrigidas.
 
 ## Ligação com a LGPD
 
