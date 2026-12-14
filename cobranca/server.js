@@ -85,7 +85,8 @@ http.createServer(async (req, res) => {
         return responder(res, 401, { erro: 'assinatura ausente ou invalida' });
       }
       // O evento sai do corpo assinado, nunca dos parametros do endereco.
-      const evento = JSON.parse(bruto);
+      let evento = null;
+      try { evento = JSON.parse(bruto); } catch { /* nao e JSON: fora do contrato, como o corpo null */ }
       const r = await processarEvento(evento);
       log(S, r.duplicado
         ? `evento ${evento.id} (tenant=${evento.tenant_id}) JA PROCESSADO - ignorado`
