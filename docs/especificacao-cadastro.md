@@ -98,13 +98,13 @@ Regras:
 - Identificador da cooperativa: de 3 a 30 letras minúsculas, números e hífen, começando por letra.
 - **Se o banco de acesso cair, ninguém entra nem registra:** toda rota com token responde 503. É o preço de a desativação valer na hora.
 
-**Exclusão dos dados (ADR 017).** O comando passa a alcançar os três bancos e apaga também associados, usuários e a própria cooperativa. Passa a recusar cooperativa que ainda está ativa: primeiro se desativa, depois se apaga. O prazo de 30 dias não muda.
+**Exclusão dos dados (ADR 017).** O comando passa a alcançar os três bancos e apaga também associados, usuários e a própria cooperativa. Passa a recusar cooperativa que ainda está ativa: primeiro se desativa, depois se apaga (decisão do dono do produto, 14/12/2026). O prazo de 30 dias não muda.
 
 ## O que não muda
 
 - As respostas das rotas de hoje, os comandos da demo e os seis experimentos.
-- `tok-alvorada` e `tok-burica` continuam valendo para as duas cooperativas de exemplo. Cooperativa nova só entra por login.
-- `ana` e `beto` viram gestores, porque hoje fazem tudo.
+- `tok-alvorada` e `tok-burica` continuam valendo para as duas cooperativas de exemplo, **só para consultar e registrar entrega** (decisão do dono do produto, 14/12/2026). Eles não vencem e estão no `README.md`: não cadastram nem trocam senha. É o que a demo, os experimentos e os scripts de carga usam. Cooperativa nova só entra por login.
+- `ana` e `beto` viram gestores quando entram por login, porque hoje fazem tudo. O mesmo usuário pode mais pelo login do que pelo token fixo.
 - A conferência do papel fica no gateway, como a da cooperativa. Os serviços de dentro confiam nele (ADR 013).
 
 ## LGPD: uma decisão anterior muda
@@ -124,7 +124,7 @@ Cada critério vira teste antes do código.
 **Parte 1**
 
 1. Um gestor cadastra um associado e uma cota, registra uma entrega para ele e vê a taxa, sem editar arquivo e sem recriar o banco.
-2. O balanceiro recebe 403 nas três rotas de escrita da parte 1, e nada muda no banco.
+2. O balanceiro e o token fixo recebem 403 nas três rotas de escrita da parte 1, e nada muda no banco.
 3. Cota menor do que o entregue recebe 422, com o total entregue. Igual ao entregue vale.
 4. Uma entrega e uma redução de cota simultâneas nunca deixam o entregue acima da cota.
 5. O gestor da Buricá não vê nem altera associado ou cota da Alvorada, nem com o filtro do código desligado.
@@ -139,7 +139,7 @@ Cada critério vira teste antes do código.
 11. O usuário desativado perde o acesso no pedido seguinte, com o token ainda no prazo. A cooperativa desativada, também, para todos os usuários e para o token fixo.
 12. O gestor não desativa o último gestor ativo da cooperativa.
 13. O gestor da Buricá recebe 404 ao mexer num usuário da Alvorada, sem saber se ele existe.
-14. O login demora o mesmo para usuário que existe e que não existe, dentro da variação normal.
+14. Com senha errada, o login demora o mesmo para usuário que existe e que não existe, dentro da variação normal.
 15. O comando de exclusão recusa cooperativa ativa e apaga a desativada nos três bancos. As outras ficam intactas.
 16. A suíte que existe continua verde. Só muda o teste que monta dado direto no banco, para criar também o associado, o usuário e a cooperativa.
 
@@ -154,6 +154,11 @@ Cada critério vira teste antes do código.
 | 12 | Tela do cadastro, com especificação própria | não | fora do teto |
 
 **O teto de linhas:** o produto tem 954, e o teto é 1.000. O cadastro soma cerca de 355, e o total vai a cerca de 1.310. Proposta: **subir o teto para 1.400.** A estimativa é de quem escreveu, sem medição: se um PR passar dela em mais de um terço, o trabalho para e o dono do produto decide.
+
+## Limites que continuam
+
+- **A senha de `ana` e `beto` também está no `README.md`.** Quem o leu entra como gestor das duas cooperativas de exemplo. Limitar o token fixo tira o atalho sem prazo, e não isso. O sistema só escuta na própria máquina (ADR 009); quem o publicar precisa antes trocar as duas senhas.
+- **O login ainda revela quem existe.** Depois de 5 senhas erradas, só o usuário que existe recebe 429 (ADR 014). O critério 14 cobre o tempo da resposta, não esse caso. O 403 de quem está desativado também confirma que a senha estava certa.
 
 ## Fora de escopo
 
@@ -170,7 +175,7 @@ Estas escolhas não foram perguntadas. Cada uma tem uma recomendação já escri
 
 1. O balanceiro vê o nome do associado.
 2. O login novo leva a cooperativa no nome, como `maria@pioneira`.
-3. `ana` e `beto` viram gestores.
+3. `ana` e `beto` viram gestores quando entram por login.
 4. A senha nova tem 10 caracteres ou mais.
 5. O banco de acesso fora do ar para o produto inteiro, para a desativação valer na hora.
 6. O teto sobe para 1.400 linhas.

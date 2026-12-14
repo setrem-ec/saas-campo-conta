@@ -15,8 +15,8 @@ Um terceiro PostgreSQL, o `acesso-db`, guarda cooperativas e usuários. Só o ga
 - **Duas conexões, com papéis diferentes,** como no ADR 015. Uma só lê, e alcança todas as cooperativas: serve ao login e à conferência de cada pedido. A outra escreve e obedece à política por linha, com a cooperativa da vez. As rotas do gestor usam a segunda.
 - **O operador tem um papel à parte,** usado só pelas rotas da porta 8081: cria e desativa cooperativa.
 - **A situação é conferida a cada pedido.** O token diz quem é; o banco diz se ainda pode, e com que papel. O papel não vai no token: mudá-lo vale na hora.
-- **A senha é guardada com `scrypt`,** do `node:crypto`, e um sal por usuário. Para um login que não existe, o gateway faz a mesma conta, para o tempo da resposta não contar quem existe.
-- **O papel é conferido no gateway,** antes de encaminhar, como a cooperativa (ADR 001).
+- **A senha é guardada com `scrypt`,** do `node:crypto`, e um sal por usuário. Para um login que não existe, o gateway faz a mesma conta, para o tempo da resposta não contar quem existe. A espera depois de 5 erros ainda conta (ADR 014).
+- **O papel é conferido no gateway,** antes de encaminhar, como a cooperativa (ADR 001). O token fixo de bancada tem sempre o papel de balanceiro, qualquer que seja o usuário dele.
 
 ## Alternativas descartadas
 
