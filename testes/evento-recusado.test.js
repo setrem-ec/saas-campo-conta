@@ -53,6 +53,8 @@ async function entregaViraTaxa(token, associado) {
 }
 
 test('evento recusado pela cobrança', async (t) => {
+  // Sem recusa, o /fila responde como sempre respondeu: é o que o experimento 4 lê.
+  assert.deepEqual(await ate(fila, f => f.pendentes === 0), { pendentes: 0 });
   // Sem o peso: fora do contrato. O nome do associado serve para procurar o que não pode vazar.
   const ruim = await gravarEvento('alvorada', { entrega_id: 987660, associado: 'NAO-MOSTRAR', safra: '2026' });
   t.after(() => consultar('producao', `DELETE FROM outbox WHERE id = ${Number(ruim)}`));
@@ -68,6 +70,11 @@ test('evento recusado pela cobrança', async (t) => {
     assert.equal(await doEvento(ruim, 'motivo_recusa'), 'evento fora do contrato: payload.kg');
     assert.equal(await doEvento(ruim, "recusado_em > now() - interval '1 minute' AND enviado_em IS NULL"), 't');
     assert.equal(await doEvento(ruim, "payload->>'associado'"), 'NAO-MOSTRAR');
+  });
+
+  await t.test('o painel mostra quantos e por quê, sem contar como pendente e sem mostrar o conteúdo', async () => {
+    assert.deepEqual(await ate(fila, f => f.pendentes === 0),
+      { pendentes: 0, recusados: 1, motivos: { 'evento fora do contrato: payload.kg': 1 } });
   });
 });
 
