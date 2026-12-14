@@ -141,7 +141,10 @@ function identificar(req) {
 // bruto, e nao "dados", que mistura os parametros do endereco.
 async function login(req, res) {
   // Rota aberta a quem nao tem token: corpo sem tamanho declarado, ou grande, nem e lido.
-  if (!(Number(req.headers['content-length']) <= 1000)) return responder(res, 413, { erro: 'corpo ausente ou grande demais' });
+  if (!(Number(req.headers['content-length']) <= 1000)) {
+    log(S, 'LOGIN RECUSADO usuario=desconhecido (corpo ausente ou grande demais)');
+    return responder(res, 413, { erro: 'corpo ausente ou grande demais' });
+  }
   let pedido = null;
   try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* corpo invalido ou cortado: 401 abaixo */ }
   const { usuario, senha } = pedido || {};
