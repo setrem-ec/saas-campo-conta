@@ -7,7 +7,8 @@ const inteiroPositivo = v => Number.isInteger(v) && v > 0;
 const textoCheio = v => typeof v === 'string' && v !== '';
 
 function lerEntregaRegistrada(evento) {
-  const falta = campo => { throw new Error(`evento fora do contrato: ${campo}`); };
+  // 422 diz ao relay que o defeito e do evento: tentar de novo nao resolve (ADR 018).
+  const falta = campo => { throw Object.assign(new Error(`evento fora do contrato: ${campo}`), { status: 422 }); };
   if (!evento || typeof evento !== 'object') falta('corpo');
   if (evento.tipo !== 'EntregaRegistrada') falta('tipo');
   if (!inteiroPositivo(evento.id)) falta('id');

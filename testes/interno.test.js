@@ -124,7 +124,8 @@ test('chamada interna sem assinatura válida', async (t) => {
 
 // A assinatura prova quem mandou, não que o evento está certo: a rota confere também o contrato
 // (cobranca/evento.js). Nos dois casos, só o campo dito no nome está errado; sem a conferência,
-// o banco aceitaria a linha e a taxa nasceria. O código da recusa não é conferido aqui.
+// o banco aceitaria a linha e a taxa nasceria. A recusa é 422: é ela que faz o relay separar o evento
+// e seguir com os outros (ADR 018). Queda e erro de banco não podem dar 422.
 test('evento assinado, mas fora do contrato', async (t) => {
   const certo = JSON.parse(EVENTO_FORJADO);
   const CASOS = [
@@ -142,13 +143,26 @@ test('evento assinado, mas fora do contrato', async (t) => {
       const r = await pedirDentro('cobranca', '/eventos', {
         metodo: 'POST', corpo, cabecalhos: { 'x-assinatura': assinar(SEGREDO_EVENTOS, corpo) },
       });
-      assert.ok(r.status >= 400, `a cobrança aceitou o evento ${nome}: ${r.status} ${JSON.stringify(r.corpo)}`);
-      assert.notEqual(r.status, 401, 'a recusa veio da assinatura, e não do contrato: o teste não prova nada');
+      assert.equal(r.status, 422, `evento ${nome}: ${r.status} ${JSON.stringify(r.corpo)}`);
+      assert.match(r.corpo.erro, /^evento fora do contrato: /);
       assert.equal(await consultar('cobranca', `SELECT count(*) FROM taxa WHERE entrega_id = ${evento.payload.entrega_id}`), '0');
       assert.equal(await consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE evento_id = ${evento.id}`), '0',
         'o evento recusado ficou marcado como processado');
     });
   }
+  const mandar = corpo => pedirDentro('cobranca', '/eventos', {
+    metodo: 'POST', corpo, cabecalhos: { 'x-assinatura': assinar(SEGREDO_EVENTOS, corpo) },
+  });
+  for (const corpo of ['isto não é JSON', 'null']) {
+    await t.test(`corpo assinado que não é evento (${corpo}) também recebe 422`, async () => {
+      assert.equal((await mandar(corpo)).status, 422);
+    });
+  }
+  // O peso cabe no contrato e não cabe na coluna do banco: a falha é do banco, e o relay tem de tentar de novo.
+  await t.test('evento certo que o banco não consegue gravar recebe 500, e não 422', async () => {
+    const r = await mandar(JSON.stringify({ ...certo, id: 987654324, payload: { ...certo.payload, kg: 3000000000 } }));
+    assert.equal(r.status, 500, JSON.stringify(r.corpo));
+  });
 });
 
 // Robustez por dentro da rede. Estes pedidos não têm assinatura, e não podem derrubar o serviço.

@@ -24,7 +24,7 @@ O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para 
 - Pedido de dado alheio responde "não encontrado", sem confirmar que o dado existe (cenário Q2 em `atributos-qualidade.md`).
 - Bancos e serviços fora do alcance de fora; só o gateway publica porta, e só na própria máquina (ADR 009).
 - Produção e cobrança recusam o tenant e o evento que não vierem assinados (ADR 013, desde 29/11/2026).
-- A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026).
+- A `outbox` tem a mesma política por linha da `cota` e da `entrega`. Só o relay, com papel próprio no banco, lê os eventos de todas as cooperativas (ADR 015, desde 07/12/2026). O evento que a cobrança recusa fica guardado nela, como os entregues, e sai na exclusão da cooperativa; o painel e o log mostram o motivo, nunca o código do associado nem o peso (ADR 018).
 - Exclusão dos dados da cooperativa que encerrou o contrato, por comando de operador (seção abaixo, desde 07/12/2026).
 
 ## Exclusão por cooperativa

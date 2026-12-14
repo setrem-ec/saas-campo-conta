@@ -24,7 +24,7 @@ Execução vermelha do pipeline, com o teste do achado S1 antes do conserto: <ht
 | Painel do laboratório (porta 8081): `/chaves`, `/fila`, `/limite` | sim, desde 07/12: segredo de operador (achado **P1**) | não tem tenant | não | `testes/painel.test.js` |
 | `POST /eventos`, e as rotas de tenant chamadas por dentro da rede | sim, desde 29/11: assinatura (ADR 013) | do cabeçalho ou do evento, assinados | sim | `interno.test.js` |
 | Rotas internas `/lab`, sem porta publicada | sim, desde 07/12: segredo de operador, que o painel repassa | não tem tenant | não tem dado de tenant | `interno.test.js` |
-| Rota interna `/interno/fila`, sem porta publicada | **não**: devolve só quantos eventos esperam | não tem tenant | não tem dado de tenant | nenhum: resto do achado **P1** |
+| Rota interna `/interno/fila`, sem porta publicada | **não**: devolve só quantos eventos esperam e, se houver recusados, quantos são e o motivo, sem cooperativa e sem conteúdo (ADR 018) | não tem tenant | não tem dado de tenant | nenhum: resto do achado **P1** |
 
 As linhas com "não" na identidade viraram achado planejado. Em 07/12/2026, sobra uma: a `/interno/fila`.
 
@@ -79,7 +79,7 @@ O Semgrep (regras `p/default`) e um teste de robustez acharam outros problemas:
 
 | Achado | Prazo e responsável |
 |---|---|
-| **P1, corrigido em parte em 07/12/2026.** O painel do laboratório (8081) e as rotas `/lab` e `/interno/fila` mudavam ou mostravam o estado do laboratório sem pedir identidade. Na bancada, nada disso sai da máquina | **corrigido** com teste antes: `2f6e7c0` (red) e `a74c5e5` (green). O painel e as rotas `/lab` pedem o segredo de operador (`SEGREDO_OPERADOR`, no cabeçalho `Authorization` Basic: `curl.exe -u operador:<segredo>`), com valor de bancada no `compose.yaml`, como os segredos do ADR 013. **Fica aberta** a `/interno/fila`, que só devolve quantos eventos esperam e não publica porta. Responsável: o dono do produto |
+| **P1, corrigido em parte em 07/12/2026.** O painel do laboratório (8081) e as rotas `/lab` e `/interno/fila` mudavam ou mostravam o estado do laboratório sem pedir identidade. Na bancada, nada disso sai da máquina | **corrigido** com teste antes: `2f6e7c0` (red) e `a74c5e5` (green). O painel e as rotas `/lab` pedem o segredo de operador (`SEGREDO_OPERADOR`, no cabeçalho `Authorization` Basic: `curl.exe -u operador:<segredo>`), com valor de bancada no `compose.yaml`, como os segredos do ADR 013. **Fica aberta** a `/interno/fila`, que só devolve quantos eventos esperam ou foram recusados, e por quê, e não publica porta. Responsável: o dono do produto |
 | **P2, corrigido em 29/11/2026.** Produção e cobrança confiavam no `x-tenant-id` e no tenant escrito no evento, viesse de quem viesse (defeitos C1 e C6 do ADR 010) | **corrigido** com teste antes: `3559d74` e `224088d` (evento), `0e6b6ef` e `95971e8` (tenant). Assinatura HMAC (ADR 013), com os limites escritos lá |
 | **P3.** A autenticação é de bancada: tokens fixos e usuários com senha em texto, no código do gateway. O JWT do ADR 014 tem prazo, mas quem o emite é o próprio gateway, sem limite de tentativas | Trocar por JWT de um provedor de identidade. Fica para depois da disciplina, registrado aqui e no comentário do gateway. Responsável: o dono do produto |
 
