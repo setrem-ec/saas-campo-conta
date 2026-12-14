@@ -38,6 +38,7 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 |---|---|---|---|---|
 | D10 | Um evento fora do contrato, se um dia entrar na outbox, para a entrega de todos os eventos que vêm depois dele, de todas as cooperativas | As taxas deixam de aparecer para todas | Latente: hoje só a produção grava evento, e o teste de contrato confere os campos | Depois de 17/12: separar o evento recusado e seguir com os outros |
 | D11 | Quem atualiza o repositório sem `docker compose down -v` fica com o banco antigo, sem o papel do relay (ADR 015) | As taxas não aparecem, e o log da produção diz `cobranca indisponivel (password authentication failed for user "app_relay")` | O SQL do banco só roda quando o banco é criado. O sintoma e a saída estão no `README.md`, em "Se der errado" | Não volta: é como o Compose funciona |
+| D21 | Cada login recusado grava uma linha, e o log do gateway não tem tamanho máximo | Quem não tem token faz o log crescer, pedindo login sem parar | Na bancada, a porta só escuta na própria máquina. Achado da revisão de 13/12/2026 | Num deploy: limite de tamanho do log, com descarte do mais antigo |
 
 ## Testes que faltam
 
@@ -46,6 +47,7 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 | D12 | A recusa com data inválida e o limite exato de 30 dias da exclusão não têm teste; o teste usa 10 e 40 dias | O comportamento foi conferido no aceite; falta o teste que o prenda | **Fechada** em 12/12/2026: `testes/exclusao.test.js` confere 29 e 30 dias, data que não existe e data em outro formato |
 | D13 | Nenhum teste manda à cobrança um evento fora do contrato, assinado. Se a cobrança deixasse de conferir o contrato, nada ficaria vermelho | O teste de contrato confere a regra, não o uso dela pela rota | **Fechada** em 12/12/2026: `testes/interno.test.js` manda dois eventos assinados fora do contrato, e nenhum vira taxa |
 | D14 | As permissões dos papéis do banco (relay, produção, exclusão) não têm teste próprio | A suíte prova o efeito pela porta do gateway e pelo comando | **Fechada** em 12/12/2026: `testes/papeis.test.js` confere o que cada papel pode e o que não pode |
+| D20 | Quatro promessas do login não têm teste automático: o que vai ao log, e o que nunca vai; a troca dos dois números pela configuração; o corpo sem tamanho declarado; e cinco senhas erradas *durante* a espera não a renovarem | As quatro estão cumpridas no código. O log e a configuração foram conferidos à mão em 13/12/2026, porque não se veem pela porta do gateway. Achado da revisão desse dia | Quando o login mudar de novo |
 
 ## Registro
 
@@ -53,4 +55,4 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 |---|---|---|---|
 | D15 | O gateway repassa o segredo de operador às rotas `/lab` no cabeçalho. O ADR 013 descartou segredo no cabeçalho entre serviços | É o pedido de uma pessoa repassado, não uma chamada entre serviços. O ADR 016 registra isso desde 10/12/2026 | Fechada no registro; a troca por assinatura fica para quando o painel sair da bancada |
 
-**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026. 12/12/2026: D12, D13 e D14 fechadas, só com testes; D1, D2 e D4 fechadas, com correção no gateway e em `comum/util.js`. 13/12/2026: D3 e D5 fechadas, com correção no gateway.
+**Histórico:** 10/12/2026: criado, com as decisões do dono do produto sobre as revisões de 09/12/2026. No mesmo dia, o prazo da Etapa 4 passou de 13/12 para 14/12/2026. 12/12/2026: D12, D13 e D14 fechadas, só com testes; D1, D2 e D4 fechadas, com correção no gateway e em `comum/util.js`. 13/12/2026: D3 e D5 fechadas, com correção no gateway. Entraram a D20 e a D21, da revisão desse dia; os números D16 a D19 são de outras mudanças.
