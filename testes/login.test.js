@@ -105,9 +105,12 @@ test('limite de senha errada', async (t) => {
   });
 
   await t.test('tentar durante a espera não a aumenta, e depois dela a conta recomeça do zero', async () => {
+    const antes = (await entrar('beto', 'errada')).dados.espere_s;
+    await new Promise(r => setTimeout(r, 1100));
     const recusa = await entrar('beto', 'errada');
     assert.equal(recusa.status, 429);
     const { espere_s } = recusa.dados;
+    assert.ok(espere_s < antes, `a espera não diminuiu: ${antes} s, e depois ${espere_s} s`);
     await new Promise(r => setTimeout(r, espere_s * 1000 + 200));
     await errar('beto', 1);
     assert.equal((await entrar('beto', 'lab')).status, 200);
@@ -142,6 +145,17 @@ test('JWT', async (t) => {
     await t.test(`${nome}: 401, e o gateway continua no ar`, async () => {
       assert.equal((await pedir('GET', '/eu', { token })).status, 401);
       assert.equal((await pedir('GET', '/saude')).status, 200);
+    });
+  }
+});
+
+// Dívida D3: a recusa vale em toda rota que pede token, não só em /eu.
+test('token de cooperativa que não existe, rota a rota', async (t) => {
+  const token = forjar(claimsDe({ tenant: 'fantasma' }));
+  for (const [metodo, rota] of [['GET', '/cotas'], ['GET', '/entregas'], ['GET', '/entregas/1'], ['POST', '/entregas'],
+    ['GET', '/taxas'], ['GET', '/relatorio'], ['GET', '/relatorio-pesado']]) {
+    await t.test(`${metodo} ${rota}: 401`, async () => {
+      assert.equal((await pedir(metodo, rota, { token })).status, 401);
     });
   }
 });
