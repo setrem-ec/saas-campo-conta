@@ -159,6 +159,7 @@ async function login(req, res) {
     log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);
     return responder(res, 401, { erro: 'usuario ou senha invalidos' });
   }
+  conta.erros = 0;  // so erros seguidos contam
   const { tenant } = USUARIOS[usuario];
   log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
   responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
