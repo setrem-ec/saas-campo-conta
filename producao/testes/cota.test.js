@@ -44,3 +44,31 @@ test('entregas seguidas somam', () => {
   cota.registrarEntrega(700);
   assert.equal(cota.entregueKg, 1000);
 });
+
+// Mudar o limite (cadastro, critério 3): nunca abaixo do que já foi entregue.
+test('baixar o limite abaixo do entregue é recusado, e o limite não muda', () => {
+  const cota = cotaCom(1200);
+  assert.throws(() => cota.mudarLimite(1000), /1200/, 'a mensagem devia dizer o total entregue');
+  assert.equal(cota.limiteKg, 10000, 'o limite recusado mudou a cota');
+});
+
+test('baixar o limite até exatamente o entregue vale, e trava a próxima entrega', () => {
+  const cota = cotaCom(1200);
+  cota.mudarLimite(1200);
+  assert.equal(cota.limiteKg, 1200);
+  assert.throws(() => cota.registrarEntrega(1), /estoura a cota/);
+});
+
+for (const [nome, kg] of [['zero', 0], ['negativo', -1], ['fração', 1.5], ['texto', '100'], ['acima do teto', 1000000001]]) {
+  test(`limite inválido (${nome}) é recusado`, () => {
+    const cota = cotaCom(0);
+    assert.throws(() => cota.mudarLimite(kg), /limite/, `mudarLimite(${JSON.stringify(kg)}) devia ser recusado`);
+    assert.equal(cota.limiteKg, 10000);
+  });
+}
+
+test('o teto de 1.000.000.000 kg vale', () => {
+  const cota = cotaCom(0);
+  cota.mudarLimite(1000000000);
+  assert.equal(cota.limiteKg, 1000000000);
+});
