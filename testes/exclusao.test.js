@@ -38,6 +38,7 @@ const diasAtras = dias => new Date(Date.now() - dias * 86400000).toISOString().s
 async function contagem(cooperativa) {
   const p = JSON.parse(await consultar('producao', 'SELECT json_build_object(' +
     `'cota', (SELECT count(*) FROM cota WHERE tenant_id = '${cooperativa}'), ` +
+    `'associado', (SELECT count(*) FROM associado WHERE tenant_id = '${cooperativa}'), ` +
     `'entrega', (SELECT count(*) FROM entrega WHERE tenant_id = '${cooperativa}'), ` +
     `'outbox', (SELECT count(*) FROM outbox WHERE tenant_id = '${cooperativa}'))`));
   const taxa = Number(await consultar('cobranca', `SELECT count(*) FROM taxa WHERE tenant_id = '${cooperativa}'`));
@@ -58,7 +59,7 @@ async function esperarFilaVazia() {
 test('exclusão dos dados de uma cooperativa', async (t) => {
   // A cooperativa de teste: uma cota, uma entrega, o evento dela (já enviado) e a taxa, nos dois bancos.
   const [entrega, evento] = (await consultar('producao',
-    "WITH c AS (INSERT INTO cota (tenant_id, associado, safra, limite_kg, entregue_kg) VALUES ('teste-exclusao', 'T-001', '2026', 1000, 10) ON CONFLICT DO NOTHING), " +
+    "WITH a AS (INSERT INTO associado (tenant_id, codigo, nome) VALUES ('teste-exclusao', 'T-001', 'Associado de teste') ON CONFLICT DO NOTHING), c AS (INSERT INTO cota (tenant_id, associado, safra, limite_kg, entregue_kg) VALUES ('teste-exclusao', 'T-001', '2026', 1000, 10) ON CONFLICT DO NOTHING), " +
     "e AS (INSERT INTO entrega (tenant_id, associado, safra, kg) VALUES ('teste-exclusao', 'T-001', '2026', 10) RETURNING id), " +
     "o AS (INSERT INTO outbox (tipo, tenant_id, payload, enviado_em) SELECT 'EntregaRegistrada', 'teste-exclusao', " +
     "jsonb_build_object('entrega_id', id, 'associado', 'T-001', 'safra', '2026', 'kg', 10), now() FROM e RETURNING id) " +
@@ -115,7 +116,7 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
   await t.test('a 30 dias do encerramento, com o identificador confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
     const r = excluir(diasAtras(30), TESTE + '\n');
     assert.equal(r.codigo, 0, `o comando não apagou:\n${r.saida}`);
-    assert.deepEqual(await contagem(TESTE), { cota: 0, entrega: 0, outbox: 0, taxa: 0 });
+    assert.deepEqual(await contagem(TESTE), { cota: 0, associado: 0, entrega: 0, outbox: 0, taxa: 0 });
     assert.equal(await processado(), '0', 'o evento processado da cooperativa ficou no banco da cobrança');
   });
 

@@ -8,10 +8,10 @@ const EMISSOR = 'campoconta-gateway';
 const json64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const assinatura = (dados, segredo) => crypto.createHmac('sha256', segredo).update(dados).digest('base64url');
 
-function assinar({ sub, tenant }, segredo, validadeS) {
+function assinar({ sub, tenant, papel }, segredo, validadeS) {
   const agora = Math.floor(Date.now() / 1000);
   const dados = json64({ alg: 'HS256', typ: 'JWT' }) + '.' +
-    json64({ sub, tenant, iat: agora, exp: agora + validadeS, iss: EMISSOR });
+    json64({ sub, tenant, papel, iat: agora, exp: agora + validadeS, iss: EMISSOR });
   return dados + '.' + assinatura(dados, segredo);
 }
 

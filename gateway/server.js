@@ -22,9 +22,11 @@ const JWT_VALIDADE_S = 3600;
 // Login (ADR 014): usuario e senha -> JWT com o tenant dentro. Usuarios de bancada, com a
 // senha em texto: num produto real, isto e um provedor de identidade (achado P3).
 // O que importa aqui e ONDE o tenant nasce: no gateway.
+// O papel diz o que a pessoa pode fazer (especificacao do cadastro): o gestor cadastra, o balanceiro so consulta e registra entrega.
 const USUARIOS = {
-  ana:  { senha: 'lab', tenant: 'alvorada' },
-  beto: { senha: 'lab', tenant: 'burica' },
+  ana:   { senha: 'lab', tenant: 'alvorada', papel: 'gestor' },
+  beto:  { senha: 'lab', tenant: 'burica',   papel: 'gestor' },
+  carla: { senha: 'lab', tenant: 'alvorada', papel: 'balanceiro' },
 };
 
 // As cooperativas que o gateway conhece: token assinado para outra nao entra (divida D3).
@@ -32,9 +34,12 @@ const COOPERATIVAS = new Set(Object.values(USUARIOS).map(u => u.tenant));
 
 // Tokens fixos de bancada: continuam valendo para os comandos dos experimentos e da demo.
 const TOKENS = {
-  'tok-alvorada': { tenant: 'alvorada', usuario: 'ana' },
-  'tok-burica':   { tenant: 'burica',   usuario: 'beto' },
+  'tok-alvorada': { tenant: 'alvorada', usuario: 'ana', papel: 'bancada' },
+  'tok-burica':   { tenant: 'burica',   usuario: 'beto', papel: 'bancada' },
 };
+
+// So o gestor escreve no cadastro. O token fixo ("bancada") so consulta e registra entrega.
+const exigeGestor = (metodo, caminho) => ['POST', 'PUT'].includes(metodo) && (caminho === '/associados' || /^\/(associados|cotas)\//.test(caminho));
 
 // A tela abre sem token; os dados que ela mostra, nao. So estes tres arquivos sao servidos.
 const ESTATICOS = {
@@ -54,6 +59,7 @@ const POLITICA_PAINEL = "default-src 'none'; frame-ancestors 'none'";
 // Rota -> servico dono. E a "descoberta de servico" na forma mais simples:
 // o gateway conhece os servicos pelo NOME (producao, cobranca), nao pelo endereco.
 const ROTAS = [
+  { prefixo: '/associados',       destino: PRODUCAO, nome: 'producao' },
   { prefixo: '/cotas',            destino: PRODUCAO, nome: 'producao' },
   { prefixo: '/entregas',         destino: PRODUCAO, nome: 'producao' },
   { prefixo: '/relatorio-pesado', destino: PRODUCAO, nome: 'producao' },
@@ -131,7 +137,7 @@ function identificar(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (token.split('.').length === 3) {
     const claims = jwt.verificar(token, JWT_SEGREDO);
-    return claims && COOPERATIVAS.has(claims.tenant) ? { tenant: claims.tenant, usuario: claims.sub } : undefined;
+    return claims && COOPERATIVAS.has(claims.tenant) ? { tenant: claims.tenant, usuario: claims.sub, papel: claims.papel } : undefined;
   }
   // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
   return Object.hasOwn(TOKENS, token) ? TOKENS[token] : undefined;
@@ -165,7 +171,7 @@ async function login(req, res) {
   conta.erros = 0;  // so erros seguidos contam
   const { tenant } = USUARIOS[usuario];
   log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
-  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
+  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant, papel: USUARIOS[usuario].papel }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
 }
 
 function servirTela(res, [arquivo, tipo]) {
@@ -205,6 +211,10 @@ http.createServer(async (req, res) => {
   const quem = identificar(req);
   if (!quem) return responder(res, 401, { erro: 'token ausente ou invalido' });
   const { tenant } = quem;
+  if (exigeGestor(req.method, caminho) && quem.papel !== 'gestor') {
+    log(S, `tenant=${tenant} usuario=${quem.usuario} ${req.method} ${caminho} RECUSADO (papel ${quem.papel || 'nenhum'})`);
+    return responder(res, 403, { erro: 'esta rota exige o papel gestor' });
+  }
   const rid = crypto.randomBytes(3).toString('hex');
   res.setHeader('x-request-id', rid);  // o mesmo req= dos logs; a tela mostra
 
@@ -227,7 +237,7 @@ http.createServer(async (req, res) => {
     'x-usuario': quem.usuario, 'x-request-id': rid,
   };
   try {
-    if (caminho === '/eu') return responder(res, 200, quem);
+    if (caminho === '/eu') return responder(res, 200, { tenant: quem.tenant, usuario: quem.usuario });
     if (caminho === '/relatorio') {
       const r = await relatorio(quem, cabecalhos);
       log(S, `req=${rid} tenant=${tenant} GET /relatorio (composicao) ${Date.now() - inicio} ms`);

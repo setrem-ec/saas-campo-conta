@@ -19,6 +19,14 @@ CREATE TABLE cota (
   UNIQUE (tenant_id, associado, safra)
 );
 
+-- O nome do associado vive so aqui: nao vai ao evento, a cobranca nem a log (especificacao do cadastro).
+CREATE TABLE associado (
+  tenant_id text NOT NULL,
+  codigo    text NOT NULL,
+  nome      text NOT NULL,
+  PRIMARY KEY (tenant_id, codigo)
+);
+
 CREATE TABLE entrega (
   id            serial PRIMARY KEY,
   tenant_id     text NOT NULL,
@@ -45,9 +53,13 @@ CREATE TABLE outbox (
 
 -- Segunda camada de isolamento: mesmo que o codigo esqueca o WHERE tenant_id,
 -- o banco so devolve linhas do tenant da transacao (app.tenant).
+ALTER TABLE associado ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cota    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE entrega ENABLE ROW LEVEL SECURITY;
 ALTER TABLE outbox  ENABLE ROW LEVEL SECURITY;
+CREATE POLICY isolamento ON associado
+  USING (tenant_id = current_setting('app.tenant', true))
+  WITH CHECK (tenant_id = current_setting('app.tenant', true));
 CREATE POLICY isolamento ON cota
   USING (tenant_id = current_setting('app.tenant', true))
   WITH CHECK (tenant_id = current_setting('app.tenant', true));
@@ -60,13 +72,19 @@ CREATE POLICY isolamento ON outbox
 -- O relay entrega os eventos de todas as cooperativas, em ordem: esta politica e so dele.
 CREATE POLICY relay ON outbox TO app_relay USING (true);
 
-GRANT SELECT, INSERT, UPDATE ON cota, entrega TO app_producao;
+GRANT SELECT, INSERT, UPDATE ON associado, cota, entrega TO app_producao;
 GRANT SELECT, INSERT ON outbox TO app_producao;
 GRANT SELECT, UPDATE (enviado_em, recusado_em, motivo_recusa) ON outbox TO app_relay;  -- le e marca como enviado ou recusado; nada mais
-GRANT SELECT, DELETE ON cota, entrega, outbox TO operador_exclusao;
+GRANT SELECT, DELETE ON associado, cota, entrega, outbox TO operador_exclusao;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_producao;
 
 -- Dados de exemplo: duas cooperativas (os dois tenants).
+INSERT INTO associado (tenant_id, codigo, nome) VALUES
+  ('alvorada', 'A-017', 'Associado A-017'),
+  ('alvorada', 'A-023', 'Associado A-023'),
+  ('burica',   'B-101', 'Associado B-101'),
+  ('burica',   'B-102', 'Associado B-102');
+
 INSERT INTO cota (tenant_id, associado, safra, limite_kg, entregue_kg) VALUES
   ('alvorada', 'A-017', '2026', 10000, 1200),
   ('alvorada', 'A-023', '2026',  6000,    0),

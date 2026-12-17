@@ -10,12 +10,13 @@ Cada **cooperativa** é a **controladora** dos dados dos seus associados: é ela
 
 | Dado | Onde está | Pessoal? | Finalidade | Base legal provável |
 |---|---|---|---|---|
+| Nome do associado | `associado` (produção) | **Sim** | Conferir na balança quem entrega | Execução de contrato (entre associado e cooperativa) |
 | Código do associado (`A-017`) | `cota`, `entrega`, `taxa`, `outbox` | **Sim**: identifica o produtor dentro da cooperativa, que sabe quem é | Contar a entrega na cota e cobrar a taxa | Execução de contrato (entre associado e cooperativa) |
 | Peso entregue por safra | `cota` (acumulado), `entrega`, `taxa`, `outbox` | Sim, quando ligado ao código: revela produção e renda do associado | Idem | Idem |
 | Valor da taxa | `taxa` | Sim, ligado ao código | Cobrança | Idem |
 | Usuário do sistema (`ana`, `beto`) | Token e mapa de usuários, no gateway; o JWT leva o usuário e a cooperativa, sem cifra | Sim | Identificar quem chama. Hoje o usuário viaja num cabeçalho e **não é gravado**: o sistema ainda não permite saber quem registrou cada entrega | Legítimo interesse da cooperativa (rastreabilidade) |
 
-O sistema **não** guarda nome, CPF ou endereço do associado. A tabela de-para entre código e pessoa fica com a cooperativa. É uma decisão de minimização: o que não está aqui não vaza daqui.
+O sistema guarda o **nome** do associado (tabela `associado`, no banco da produção), desde o PR 8 do cadastro: ele serve a conferir na balança quem está entregando (base legal: execução do contrato entre associado e cooperativa). O nome fica só ali: não vai ao evento, à cobrança, ao log nem às respostas de `/cotas` e `/entregas`. **CPF e endereço continuam fora.** A exclusão por cooperativa apaga o nome junto. Lacuna declarada: não há como apagar um associado só; o gestor corrige o nome, e a exclusão é da cooperativa inteira.
 
 ## Medidas existentes
 

@@ -3,7 +3,7 @@
 //
 //   docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD
 //
-// Apaga cotas, entregas e eventos (banco da producao) e taxas e eventos processados (banco da
+// Apaga associados, cotas, entregas e eventos (banco da producao) e taxas e eventos processados (banco da
 // cobranca). Recusa antes de 30 dias do encerramento do contrato e quando nao ha dado da cooperativa,
 // e pede o identificador dela para confirmar. Conecta com o papel operador_exclusao, que so le e apaga, e diz ao banco qual e
 // a cooperativa da vez: a politica por linha nao deixa apagar linha de outra.
@@ -12,7 +12,7 @@ const { Client } = require('pg');
 
 const PRAZO_DIAS = 30;
 const DIA_MS = 24 * 60 * 60 * 1000;
-const TABELAS = { producao: ['entrega', 'cota', 'outbox'], cobranca: ['taxa', 'evento_processado'] };
+const TABELAS = { producao: ['entrega', 'cota', 'associado', 'outbox'], cobranca: ['taxa', 'evento_processado'] };
 
 function recusar(motivo) {
   console.error(`RECUSADO: ${motivo}. Nada foi apagado.`);
@@ -74,7 +74,7 @@ async function main() {
   try {
     const apagar = async (cliente, tabela) => (await cliente.query(`DELETE FROM ${tabela} WHERE tenant_id = $1`, [cooperativa])).rowCount;
     const feito = {
-      entregas: await apagar(producao, 'entrega'), cotas: await apagar(producao, 'cota'), eventos: await apagar(producao, 'outbox'),
+      entregas: await apagar(producao, 'entrega'), cotas: await apagar(producao, 'cota'), associados: await apagar(producao, 'associado'), eventos: await apagar(producao, 'outbox'),
       taxas: await apagar(cobranca, 'taxa'), eventos_processados: await apagar(cobranca, 'evento_processado'),
     };
     await cobranca.query('COMMIT');
