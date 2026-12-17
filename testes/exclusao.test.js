@@ -42,7 +42,9 @@ async function contagem(cooperativa) {
     `'entrega', (SELECT count(*) FROM entrega WHERE tenant_id = '${cooperativa}'), ` +
     `'outbox', (SELECT count(*) FROM outbox WHERE tenant_id = '${cooperativa}'))`));
   const taxa = Number(await consultar('cobranca', `SELECT count(*) FROM taxa WHERE tenant_id = '${cooperativa}'`));
-  return { ...p, taxa };
+  const usuario = Number(await consultar('acesso', `SELECT count(*) FROM usuario WHERE cooperativa_id = '${cooperativa}'`));
+  const cooperativa_ = Number(await consultar('acesso', `SELECT count(*) FROM cooperativa WHERE id = '${cooperativa}'`));
+  return { ...p, taxa, usuario, cooperativa: cooperativa_ };
 }
 
 // Espera o relay esvaziar a fila: um evento das outras cooperativas a caminho mudaria as taxas delas no meio do teste.
@@ -67,6 +69,9 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
   await consultar('cobranca',
     `WITH t AS (INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) VALUES ('teste-exclusao', ${entrega}, 'T-001', 10, 0.50)) ` +
     `INSERT INTO evento_processado (evento_id, tenant_id) VALUES (${evento}, 'teste-exclusao')`);
+  // No banco de acesso: a cooperativa de teste, já desativada, com um gestor.
+  await consultar('acesso', "INSERT INTO cooperativa (id, nome, ativa) VALUES ('teste-exclusao', 'Teste de exclusao', false) ON CONFLICT DO NOTHING");
+  await consultar('acesso', "INSERT INTO usuario (login, cooperativa_id, papel, sal, hash) VALUES ('g@teste-exclusao', 'teste-exclusao', 'gestor', 'x', 'x') ON CONFLICT DO NOTHING");
   const processado = () => consultar('cobranca', `SELECT count(*) FROM evento_processado WHERE evento_id = ${evento}`);
 
   await esperarFilaVazia();
@@ -94,6 +99,16 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     });
   }
 
+  await t.test('cooperativa ativa: recusa, e nada é apagado (primeiro se desativa, depois se apaga)', async () => {
+    await consultar('acesso', "UPDATE cooperativa SET ativa = true WHERE id = 'teste-exclusao'", { papel: 'postgres' });
+    try {
+      const r = excluir(diasAtras(40), TESTE + '\n');
+      assert.notEqual(r.codigo, 0, `o comando apagou uma cooperativa ativa:\n${r.saida}`);
+      assert.match(r.saida, /RECUSADO.*ainda esta ativa/, `a recusa não disse o motivo:\n${r.saida}`);
+      assert.deepEqual(await contagem(TESTE), antes.teste);
+    } finally { await consultar('acesso', "UPDATE cooperativa SET ativa = false WHERE id = 'teste-exclusao'"); }
+  });
+
   await t.test('sem o identificador da cooperativa para confirmar, recusa, e nada é apagado', async () => {
     for (const resposta of ['', 'burica\n']) {
       const r = excluir(diasAtras(40), resposta);
@@ -113,10 +128,10 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     assert.doesNotMatch(r.saida, /Para confirmar/);
   });
 
-  await t.test('a 30 dias do encerramento, com o identificador confirmado, apaga tudo da cooperativa nos dois bancos', async () => {
+  await t.test('a 30 dias do encerramento, com o identificador confirmado, apaga tudo da cooperativa nos três bancos', async () => {
     const r = excluir(diasAtras(30), TESTE + '\n');
     assert.equal(r.codigo, 0, `o comando não apagou:\n${r.saida}`);
-    assert.deepEqual(await contagem(TESTE), { cota: 0, associado: 0, entrega: 0, outbox: 0, taxa: 0 });
+    assert.deepEqual(await contagem(TESTE), { cota: 0, associado: 0, entrega: 0, outbox: 0, taxa: 0, usuario: 0, cooperativa: 0 });
     assert.equal(await processado(), '0', 'o evento processado da cooperativa ficou no banco da cobrança');
   });
 
@@ -141,7 +156,7 @@ test('exclusão dos dados de uma cooperativa', async (t) => {
     });
   }
 
-  await t.test('a Alvorada e a Buricá ficam intactas', async () => {
+  await t.test('a Alvorada e a Buricá ficam intactas, com os usuários delas', async () => {
     assert.deepEqual(await contagem('alvorada'), antes.alvorada);
     assert.deepEqual(await contagem('burica'), antes.burica);
   });

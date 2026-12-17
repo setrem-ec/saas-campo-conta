@@ -36,16 +36,16 @@ Quando a cooperativa encerra o contrato, os dados dela são apagados **30 dias d
 docker compose run --rm ferramentas node excluir-cooperativa.js <cooperativa> --encerramento AAAA-MM-DD
 ```
 
-- **O que apaga:** tudo da cooperativa, nos dois bancos. Cotas, entregas e eventos (`outbox`) no banco da produção; taxas e eventos processados no banco da cobrança.
+- **O que apaga:** tudo da cooperativa, nos três bancos. Associados, cotas, entregas e eventos (`outbox`) no banco da produção; taxas e eventos processados no banco da cobrança; usuários e a própria cooperativa no banco de acesso.
 - **Como confirma:** o comando pede o identificador da cooperativa, o mesmo do primeiro argumento (por exemplo, `burica`, sem acento), e só segue se ele conferir. `Buricá`, como aparece na tela, é recusado. A decisão está no ADR 017.
-- **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida, quando não há dado da cooperativa em nenhum dos dois bancos (identificador errado, ou dados já apagados) e com o identificador que não confere na confirmação.
+- **Quando recusa, sem apagar nada:** antes de 30 dias da data de encerramento (no 30º dia, já apaga; a conta usa a data de hoje em UTC), com a data inválida, quando a cooperativa ainda está ativa (primeiro se desativa, depois se apaga), quando não há dado da cooperativa em nenhum dos três bancos (identificador errado, ou dados já apagados) e com o identificador que não confere na confirmação.
 - **Com que permissão:** o papel `operador_exclusao`, que só lê e apaga. A política por linha vale para ele: o banco só deixa apagar a cooperativa da vez, nas cinco tabelas (a `evento_processado` entrou em 12/12/2026).
-- **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as recusas, a exclusão nos dois bancos, a sobra de uma exclusão pela metade e que a Alvorada e a Buricá ficam intactas.
+- **Teste:** `testes/exclusao.test.js` cria uma cooperativa só de teste, confere as recusas, a exclusão nos três bancos, a recusa de cooperativa ativa, a sobra de uma exclusão pela metade e que a Alvorada e a Buricá ficam intactas.
 
 Limites:
 
 - O comando não tira o acesso da cooperativa: o usuário e o token dela continuam no código do gateway. Uma entrega registrada depois da exclusão volta a criar dado.
-- Os dois bancos não cabem numa transação só. Se o comando falhar no meio, rodar de novo termina o trabalho.
+- Os três bancos não cabem numa transação só. Se o comando falhar no meio, rodar de novo termina o trabalho.
 
 ## Lacunas conhecidas
 

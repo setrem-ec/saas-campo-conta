@@ -30,7 +30,8 @@ const TOKENS = {
 };
 
 // So o gestor escreve no cadastro. O token fixo tem sempre o papel de balanceiro (ADR 019): so consulta e registra entrega.
-const exigeGestor = (metodo, caminho) => ['POST', 'PUT'].includes(metodo) && (caminho === '/associados' || /^\/(associados|cotas)\//.test(caminho));
+const exigeGestor = (metodo, caminho) => /^\/usuarios(\/|$)/.test(caminho) ||
+  (['POST', 'PUT'].includes(metodo) && (caminho === '/associados' || /^\/(associados|cotas)\//.test(caminho)));
 
 // A tela abre sem token; os dados que ela mostra, nao. So estes tres arquivos sao servidos.
 const ESTATICOS = {
@@ -227,6 +228,42 @@ function semAcesso(res, erro) {
   if (!res.headersSent) responder(res, 503, { erro: 'banco de acesso indisponivel' });
 }
 
+// Usuarios da cooperativa (so o gestor; o papel ja foi conferido). Tudo escopado pela cooperativa de quem chama:
+// usuario de outra cooperativa recebe o mesmo 404 de usuario que nao existe.
+const LOGIN_NOVO = /^[a-z0-9][a-z0-9-]{0,29}$/;
+const booleano = v => v === true || v === 'true' ? true : v === false || v === 'false' ? false : undefined;
+
+async function rotasUsuarios(req, res, quem, caminho) {
+  const { dados } = await lerEntrada(req);
+  const partes = caminho.split('/').map(decodeURIComponent);  // ['', 'usuarios', login?, acao?]
+  if (partes.length === 2 && req.method === 'GET') return responder(res, 200, { usuarios: await acesso.listarUsuarios(quem.tenant) });
+  if (partes.length === 2 && req.method === 'POST') {
+    if (typeof dados.nome !== 'string' || !LOGIN_NOVO.test(dados.nome)) return responder(res, 422, { erro: 'nome: de 1 a 30 letras minusculas, numeros ou hifen' });
+    if (!['gestor', 'balanceiro'].includes(dados.papel)) return responder(res, 422, { erro: 'papel: gestor ou balanceiro' });
+    const novo = await acesso.criarUsuario(quem.tenant, dados.nome, dados.papel);
+    if (!novo) return responder(res, 409, { erro: 'ja existe usuario com este nome nesta cooperativa' });
+    log(S, `USUARIO ${novo.login} criado por ${quem.usuario}`);  // a senha provisoria nunca vai ao log
+    return responder(res, 201, novo);
+  }
+  const [, , login, acao] = partes;
+  if (partes.length === 4 && req.method === 'POST' && acao === 'senha') {
+    const nova = await acesso.novaProvisoria(quem.tenant, login);
+    if (!nova) return responder(res, 404, { erro: 'usuario nao encontrado nesta cooperativa' });
+    log(S, `SENHA PROVISORIA NOVA para ${login}, pedida por ${quem.usuario}`);
+    return responder(res, 200, nova);
+  }
+  if (partes.length === 4 && req.method === 'POST' && acao === 'situacao') {
+    const ativo = booleano(dados.ativo);
+    if (ativo === undefined) return responder(res, 422, { erro: 'ativo: true ou false' });
+    const r = await acesso.mudarSituacao(quem.tenant, login, ativo);
+    if (r === 'nao existe aqui') return responder(res, 404, { erro: 'usuario nao encontrado nesta cooperativa' });
+    if (r === 'ultimo gestor') return responder(res, 422, { erro: 'e o ultimo gestor ativo da cooperativa' });
+    log(S, `USUARIO ${login} ${ativo ? 'reativado' : 'desativado'} por ${quem.usuario}`);
+    return responder(res, 200, { login, ativo });
+  }
+  responder(res, 404, { erro: 'rota desconhecida' });
+}
+
 function servirTela(res, [arquivo, tipo]) {
   fs.readFile(path.join(__dirname, 'public', arquivo), (erro, conteudo) => {
     if (erro) return responder(res, 404, { erro: 'tela nao encontrada' });
@@ -302,6 +339,7 @@ http.createServer(async (req, res) => {
       log(S, `req=${rid} tenant=${tenant} GET /relatorio (composicao) ${Date.now() - inicio} ms`);
       return responder(res, 200, { ...r, total_ms: Date.now() - inicio });
     }
+    if (/^\/usuarios(\/|$)/.test(caminho)) return await rotasUsuarios(req, res, quem, caminho);
     const rota = ROTAS.find(r => caminho === r.prefixo || caminho.startsWith(r.prefixo + '/'));
     if (!rota) return responder(res, 404, { erro: 'rota desconhecida' });
 
@@ -393,6 +431,20 @@ http.createServer(async (req, res) => {
     }
     if (caminho === '/cooperativas' && req.method === 'GET') return responder(res, 200, { cooperativas: await acesso.listarCooperativas() });
     if (caminho === '/cooperativas' && req.method === 'POST') return await abrirCooperativa(req, res);
+    let m;
+    if ((m = caminho.match(/^\/cooperativas\/([^/]+)\/situacao$/)) && req.method === 'POST') {
+      const ativa = booleano((await lerEntrada(req)).dados.ativa);
+      if (ativa === undefined) return responder(res, 422, { erro: 'ativa: true ou false' });
+      if (!await acesso.situacaoDaCooperativa(decodeURIComponent(m[1]), ativa)) return responder(res, 404, { erro: 'cooperativa nao existe' });
+      log(S, `COOPERATIVA ${decodeURIComponent(m[1])} ${ativa ? 'reativada' : 'desativada'}`);
+      return responder(res, 200, { id: decodeURIComponent(m[1]), ativa });
+    }
+    if ((m = caminho.match(/^\/cooperativas\/([^/]+)\/gestores\/([^/]+)\/senha$/)) && req.method === 'POST') {
+      const nova = await acesso.novaProvisoriaDoGestor(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+      if (!nova) return responder(res, 404, { erro: 'cooperativa ou gestor nao existe' });
+      log(S, `SENHA PROVISORIA NOVA para o gestor ${nova.login}`);  // a senha nunca vai ao log
+      return responder(res, 200, nova);
+    }
     responder(res, 404, { erro: 'painel: use /chaves, /fila, /limite ou /cooperativas' });
   } catch (erro) {
     responder(res, 503, { erro: 'servico dono da chave esta fora do ar' });

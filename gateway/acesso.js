@@ -81,4 +81,67 @@ async function trocarSenha(login, tenant, nova) {
   } finally { c.release(); }
 }
 
-module.exports = { buscarUsuario, cooperativaAtiva, senhaConfere, listarCooperativas, abrirCooperativa, trocarSenha };
+async function comTenant(pool, tenant, trabalho) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT set_config('app.tenant', $1, true)", [tenant]);
+    const r = await trabalho(c);
+    await c.query('COMMIT');
+    return r;
+  } catch (erro) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw erro;
+  } finally { c.release(); }
+}
+
+async function listarUsuarios(tenant) {
+  return (await leitor.query('SELECT login, papel, ativo FROM usuario WHERE cooperativa_id = $1 ORDER BY login', [tenant])).rows;
+}
+
+// Devolve o login e a senha provisoria, ou null se o login ja existe nesta cooperativa.
+async function criarUsuario(tenant, nome, papel) {
+  const login = `${nome}@${tenant}`;
+  const provisoria = senhaProvisoria();
+  const { sal, hash } = await guardar(provisoria);
+  return comTenant(escritor, tenant, async c => {
+    const r = await c.query('INSERT INTO usuario (login, cooperativa_id, papel, sal, hash, provisoria) VALUES ($1, $2, $3, $4, $5, true) ON CONFLICT DO NOTHING', [login, tenant, papel, sal, hash]);
+    return r.rowCount ? { login, papel, senha_provisoria: provisoria } : null;
+  });
+}
+
+// Senha provisoria nova, so para quem e desta cooperativa. null: nao existe aqui (a resposta nao diz se existe em outra).
+async function novaProvisoria(tenant, login) {
+  const provisoria = senhaProvisoria();
+  const { sal, hash } = await guardar(provisoria);
+  const feito = await comTenant(escritor, tenant, async c =>
+    (await c.query('UPDATE usuario SET sal = $3, hash = $4, provisoria = true WHERE login = $1 AND cooperativa_id = $2', [login, tenant, sal, hash])).rowCount);
+  return feito ? { login, senha_provisoria: provisoria } : null;
+}
+
+// 'ok', 'nao existe aqui' ou 'ultimo gestor'. Os gestores ativos ficam travados na transacao: dois pedidos nao desativam os dois.
+async function mudarSituacao(tenant, login, ativo) {
+  return comTenant(escritor, tenant, async c => {
+    const gestores = (await c.query("SELECT login FROM usuario WHERE cooperativa_id = $1 AND papel = 'gestor' AND ativo FOR UPDATE", [tenant])).rows.map(l => l.login);
+    if (!ativo && gestores.length === 1 && gestores[0] === login) return 'ultimo gestor';
+    const r = await c.query('UPDATE usuario SET ativo = $3 WHERE login = $1 AND cooperativa_id = $2', [login, tenant, ativo]);
+    return r.rowCount ? 'ok' : 'nao existe aqui';
+  });
+}
+
+async function situacaoDaCooperativa(id, ativa) {
+  return (await operador.query('UPDATE cooperativa SET ativa = $2 WHERE id = $1', [id, ativa])).rowCount > 0;
+}
+
+// Senha provisoria nova a um gestor, pelo operador. null: a cooperativa nao existe, ou o login nao e gestor dela.
+async function novaProvisoriaDoGestor(id, login) {
+  const provisoria = senhaProvisoria();
+  const { sal, hash } = await guardar(provisoria);
+  const feito = (await operador.query("UPDATE usuario SET sal = $3, hash = $4, provisoria = true WHERE login = $1 AND cooperativa_id = $2 AND papel = 'gestor'", [login, id, sal, hash])).rowCount;
+  return feito ? { login, senha_provisoria: provisoria } : null;
+}
+
+module.exports = {
+  buscarUsuario, cooperativaAtiva, senhaConfere, listarCooperativas, abrirCooperativa, trocarSenha,
+  listarUsuarios, criarUsuario, novaProvisoria, mudarSituacao, situacaoDaCooperativa, novaProvisoriaDoGestor,
+};

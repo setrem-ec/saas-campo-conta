@@ -77,14 +77,16 @@ test('banco de acesso', async (t) => {
     assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
   });
 
-  await t.test('o operador só cria o primeiro gestor, com senha provisória: não lê, não troca senha nem papel', async () => {
+  await t.test('o operador só cria o primeiro gestor e dá senha provisória nova a gestor: não lê senha, não toca em balanceiro nem em papel', async () => {
     const operador = { papel: 'app_acesso_operador' };
     const inserir = (login, papel, provisoria) => consultar('acesso',
       `INSERT INTO usuario (login, cooperativa_id, papel, sal, hash, provisoria) VALUES ('${login}', 'alvorada', '${papel}', 'x', 'x', ${provisoria})`, operador);
     await assert.rejects(inserir('op-balanceiro', 'balanceiro', true), /row-level security/);
     await assert.rejects(inserir('op-definitiva', 'gestor', false), /row-level security/);
-    await assert.rejects(consultar('acesso', "UPDATE usuario SET hash = 'x' WHERE login = 'ana'", operador), /permission denied/);
-    await assert.rejects(consultar('acesso', 'SELECT count(*) FROM usuario', operador), /permission denied/);
+    await assert.rejects(consultar('acesso', "UPDATE usuario SET hash = 'x' WHERE login = 'ana'", operador), /row-level security/, 'senha de gestor que não vira provisória');
+    assert.equal(await consultar('acesso', "WITH a AS (UPDATE usuario SET hash = 'x', provisoria = true WHERE login = 'carla' RETURNING 1) SELECT count(*) FROM a", operador), '0', 'o operador alcançou um balanceiro');
+    await assert.rejects(consultar('acesso', "UPDATE usuario SET papel = 'gestor' WHERE login = 'carla'", operador), /permission denied/);
+    await assert.rejects(consultar('acesso', 'SELECT hash FROM usuario', operador), /permission denied/);
     try {
       await inserir('op-gestor', 'gestor', true);  // o que o operador pode: um gestor com senha provisória
     } finally { await sql("DELETE FROM usuario WHERE login LIKE 'op-%'"); }
