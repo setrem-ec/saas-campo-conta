@@ -6,6 +6,8 @@
 CREATE ROLE app_acesso_leitor LOGIN PASSWORD 'lab';
 CREATE ROLE app_acesso_escritor LOGIN PASSWORD 'lab';
 CREATE ROLE app_acesso_operador LOGIN PASSWORD 'lab';
+-- Exclusao por cooperativa (ferramentas/excluir-cooperativa.js, ADR 017): le e apaga, nada mais. A politica por linha vale para ele.
+CREATE ROLE operador_exclusao LOGIN PASSWORD 'lab';
 
 CREATE TABLE cooperativa (
   id    text PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9-]{2,29}$'),
@@ -34,7 +36,10 @@ CREATE POLICY operador_insere ON usuario FOR INSERT TO app_acesso_operador WITH 
 CREATE POLICY operador_le ON usuario FOR SELECT TO app_acesso_operador USING (papel = 'gestor');
 CREATE POLICY operador_atualiza ON usuario FOR UPDATE TO app_acesso_operador USING (papel = 'gestor') WITH CHECK (papel = 'gestor' AND provisoria);
 
+CREATE POLICY exclusao ON usuario TO operador_exclusao USING (cooperativa_id = current_setting('app.tenant', true));
+
 GRANT SELECT ON cooperativa, usuario TO app_acesso_leitor;
+GRANT SELECT, DELETE ON cooperativa, usuario TO operador_exclusao;
 GRANT SELECT ON cooperativa TO app_acesso_escritor;
 GRANT SELECT, INSERT, UPDATE (papel, sal, hash, provisoria, ativo) ON usuario TO app_acesso_escritor;
 GRANT SELECT, INSERT, UPDATE (nome, ativa) ON cooperativa TO app_acesso_operador;

@@ -67,6 +67,14 @@ const PAPEIS = [
     ],
   },
   {
+    banco: 'acesso', papel: 'operador_exclusao', quem: 'a exclusão, no banco de acesso,',
+    pode: ['DELETE FROM usuario WHERE false', 'DELETE FROM cooperativa WHERE false', 'SELECT count(*) FROM usuario'],
+    naoPode: [
+      "INSERT INTO usuario (login, cooperativa_id, papel, sal, hash) SELECT 'x', 'alvorada', 'gestor', 'x', 'x' WHERE false",
+      "INSERT INTO cooperativa (id, nome) SELECT 'xxx', 'X' WHERE false", 'UPDATE cooperativa SET ativa = false WHERE false', 'UPDATE usuario SET ativo = false WHERE false',
+    ],
+  },
+  {
     banco: 'acesso', papel: 'app_acesso_leitor', quem: 'o leitor do acesso',
     pode: ['SELECT count(*) FROM usuario', 'SELECT count(*) FROM cooperativa'],
     naoPode: [
@@ -108,7 +116,7 @@ test('permissões dos papéis do banco', async (t) => {
   }
 
   // Superusuário, quem tem BYPASSRLS e o dono da tabela ignoram a política por linha, e nenhum GRANT mostra isso.
-  for (const [banco, papeis] of [['producao', 3], ['cobranca', 2], ['acesso', 3]]) {
+  for (const [banco, papeis] of [['producao', 3], ['cobranca', 2], ['acesso', 4]]) {
     await t.test(`no banco ${banco}, nenhum papel do sistema ignora a política por linha`, async () => {
       const doSistema = "rolname IN ('app_producao', 'app_relay', 'app_cobranca', 'operador_exclusao', 'app_acesso_leitor', 'app_acesso_escritor', 'app_acesso_operador')";
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema}`), String(papeis));
