@@ -81,7 +81,7 @@ const ESPERA_MAXIMA_MS = inteiro('ESPERA_MAXIMA_MS', 5000);
 // seguidos, nem a senha certa entra por LOGIN_ESPERA_S. Vive na memoria: reiniciar o gateway zera.
 const LOGIN_ERROS_MAXIMO = inteiro('LOGIN_ERROS_MAXIMO', 5, 1);
 const LOGIN_ESPERA_S = inteiro('LOGIN_ESPERA_S', 60, 1);
-const tentativas = new Map();  // login -> { erros, livre_em }, criado na primeira tentativa
+const tentativas = new Map();  // login -> { erros, livre_em, em_curso }, criado na primeira tentativa
 
 const emAndamento = {};  // "tenant faixa" -> requisicoes em andamento
 const filas = {};        // "tenant faixa" -> pedidos esperando vaga, do mais antigo para o mais novo
@@ -155,15 +155,21 @@ async function login(req, res) {
   const { usuario, senha } = pedido || {};
   const cadastrado = typeof usuario === 'string' ? await acesso.buscarUsuario(usuario) : undefined;
   const existe = Boolean(cadastrado);
-  if (existe && !tentativas.has(usuario)) tentativas.set(usuario, { erros: 0, livre_em: 0 });
-  const conta = existe ? tentativas.get(usuario) : { erros: 0, livre_em: 0 };
-  const espere_s = Math.ceil((conta.livre_em - Date.now()) / 1000);
+  if (existe && !tentativas.has(usuario)) tentativas.set(usuario, { erros: 0, livre_em: 0, em_curso: 0 });
+  const conta = existe ? tentativas.get(usuario) : { erros: 0, livre_em: 0, em_curso: 0 };
+  // Tentativas ainda em conta (scrypt em andamento) contam como erros: sem isso, um lote de pedidos simultaneos
+  // passaria todo pelo teste antes de o primeiro erro ser contado.
+  const lotado = conta.erros + conta.em_curso >= LOGIN_ERROS_MAXIMO;
+  const espere_s = lotado && conta.livre_em <= Date.now() ? LOGIN_ESPERA_S : Math.ceil((conta.livre_em - Date.now()) / 1000);
   if (espere_s > 0) {
     log(S, `LOGIN RECUSADO usuario=${usuario} (espera de ${espere_s} s)`);
     res.setHeader('Retry-After', String(espere_s));
     return responder(res, 429, { erro: `muitas senhas erradas seguidas: tente de novo em ${espere_s} s`, espere_s });
   }
-  if (typeof senha !== 'string' || !await acesso.senhaConfere(cadastrado, senha)) {
+  conta.em_curso++;
+  let confere = false;
+  try { confere = typeof senha === 'string' && await acesso.senhaConfere(cadastrado, senha); } finally { conta.em_curso--; }
+  if (!confere) {
     if (++conta.erros >= LOGIN_ERROS_MAXIMO) Object.assign(conta, { erros: 0, livre_em: Date.now() + LOGIN_ESPERA_S * 1000 });
     // O texto digitado nao vai ao log: pode trazer quebra de linha, ou a senha no campo errado (divida D5).
     log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);

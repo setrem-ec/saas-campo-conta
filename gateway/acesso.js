@@ -3,7 +3,8 @@
 const crypto = require('crypto');
 const { Pool } = require('pg');
 
-const conexao = { host: process.env.ACESSO_DB_HOST, database: 'acesso', password: 'lab' };
+// Timeouts: um banco que trava sem recusar a conexao nao pode pendurar o gateway; o pedido recebe 503.
+const conexao = { host: process.env.ACESSO_DB_HOST, database: 'acesso', password: 'lab', connectionTimeoutMillis: 2000, query_timeout: 3000 };
 const leitor = new Pool({ ...conexao, user: 'app_acesso_leitor', max: 10 });  // login e conferencia de cada pedido
 // Conexao ociosa que cai emite 'error'; sem ouvinte, o processo morre. O proximo pedido tenta de novo e recebe 503.
 leitor.on('error', () => {});

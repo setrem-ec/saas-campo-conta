@@ -16,7 +16,7 @@ O que é de segurança também está resumido em `seguranca-enc15.md`.
 | Situação | Dívidas |
 |---|---|
 | Fechadas | D1 a D7, D9, D10, D12 a D15 |
-| Abertas | D8, D11, D16 a D25 |
+| Abertas | D8, D11, D16 a D26 |
 
 Das abertas, dez (D16 a D25) são novas: saíram das revisões das próprias correções, em 12 e 13/12/2026, ou de uma decisão do dono do produto (D18).
 
@@ -55,6 +55,7 @@ Todas as dívidas desta seção valem para a bancada, onde as portas só escutam
 | D23 | Com a assinatura recusada, a linha do log da produção começa com `cobranca indisponivel`, como numa queda | O motivo certo vem entre parênteses (`cobranca respondeu 401: assinatura ausente ou invalida`), mas o começo da linha sugere outra causa | O `README.md` usa esse começo de linha para reconhecer o banco antigo. Achado da revisão de 13/12/2026 | Quando o log do relay mudar de novo |
 | D24 | Com o banco da produção fora do ar, o `/fila` do painel responde 200, com uma mensagem de erro no lugar da contagem | Um programa que lê só o código da resposta acha que está tudo bem | Já era assim antes do ADR 018. Achado da revisão de 13/12/2026 | Quando o painel mudar de novo: responder 503 |
 | D25 | Quando o banco da cobrança não aceita um valor, o log da produção repete a mensagem do banco, que pode trazer o valor (por exemplo, o peso) | O valor aparece no log, sem o associado e sem a cooperativa | Desde 13/12/2026, o motivo da falha vai ao log, para o caso da assinatura recusada. É da mesma família da lacuna da mensagem de banco em `lgpd.md`. Achado da revisão desse dia | Junto com essa lacuna |
+| D26 | O login confere a senha com `scrypt` no conjunto de threads do Node (4 por padrão), o mesmo que resolve nomes de rede. Centenas de logins por segundo, com nomes que não existem, podem atrasar as outras rotas | Sem token, qualquer um chama o login; antes do ADR 019 a comparação não custava nada. A bancada só escuta na própria máquina | Achado da revisão do PR 9, em 17/12/2026 | Num deploy: limite de logins simultâneos por origem, ou `UV_THREADPOOL_SIZE` maior |
 
 ## Testes que faltam
 

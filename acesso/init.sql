@@ -28,13 +28,14 @@ CREATE POLICY escritor ON usuario TO app_acesso_escritor
   USING (cooperativa_id = current_setting('app.tenant', true))
   WITH CHECK (cooperativa_id = current_setting('app.tenant', true));
 CREATE POLICY leitor ON usuario TO app_acesso_leitor USING (true);
-CREATE POLICY operador ON usuario TO app_acesso_operador USING (true);
+-- O operador so cria o primeiro gestor, com senha provisoria. Nao le usuario, nao troca hash nem papel de ninguem (ADR 019).
+CREATE POLICY operador ON usuario FOR INSERT TO app_acesso_operador WITH CHECK (papel = 'gestor' AND provisoria);
 
 GRANT SELECT ON cooperativa, usuario TO app_acesso_leitor;
 GRANT SELECT ON cooperativa TO app_acesso_escritor;
 GRANT SELECT, INSERT, UPDATE (papel, sal, hash, provisoria, ativo) ON usuario TO app_acesso_escritor;
 GRANT SELECT, INSERT, UPDATE (nome, ativa) ON cooperativa TO app_acesso_operador;
-GRANT SELECT, INSERT, UPDATE (sal, hash, provisoria) ON usuario TO app_acesso_operador;
+GRANT INSERT ON usuario TO app_acesso_operador;
 
 -- Dados de exemplo (senha de bancada: lab). Quem le este arquivo conhece as senhas: troque-as antes de publicar o sistema.
 INSERT INTO cooperativa (id, nome) VALUES ('alvorada', 'Alvorada'), ('burica', 'Burica');

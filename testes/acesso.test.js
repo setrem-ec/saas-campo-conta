@@ -4,7 +4,7 @@
 //
 // Como rodar, com o sistema no ar (docker compose up -d --build --wait):
 //   node --test --test-concurrency=1
-// Efeito de cada execução: nenhum. As mudanças feitas direto no banco são desfeitas ao fim de cada teste.
+// Efeito de cada execução: nenhum. As mudanças feitas direto no banco, e o associado do teste de papel, são desfeitos ao fim de cada teste.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -47,7 +47,10 @@ test('banco de acesso', async (t) => {
     try {
       await sql("UPDATE usuario SET papel = 'gestor' WHERE login = 'carla'");
       assert.equal((await cadastrar(codigo)).status, 201);
-    } finally { await sql("UPDATE usuario SET papel = 'balanceiro' WHERE login = 'carla'"); }
+    } finally {
+      await sql("UPDATE usuario SET papel = 'balanceiro' WHERE login = 'carla'");
+      await consultar('producao', `DELETE FROM associado WHERE tenant_id = 'alvorada' AND codigo = '${codigo}'`);
+    }
     assert.equal((await cadastrar('Q' + codigo)).status, 403);
   });
 
@@ -72,6 +75,31 @@ test('banco de acesso', async (t) => {
       assert.equal((await pedir('GET', '/cotas', { token: 'tok-burica' })).status, 200, 'a outra segue');
     } finally { await sql("UPDATE cooperativa SET ativa = true WHERE id = 'alvorada'"); }
     assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
+  });
+
+  await t.test('o operador só cria o primeiro gestor, com senha provisória: não lê, não troca senha nem papel', async () => {
+    const operador = { papel: 'app_acesso_operador' };
+    const inserir = (login, papel, provisoria) => consultar('acesso',
+      `INSERT INTO usuario (login, cooperativa_id, papel, sal, hash, provisoria) VALUES ('${login}', 'alvorada', '${papel}', 'x', 'x', ${provisoria})`, operador);
+    await assert.rejects(inserir('op-balanceiro', 'balanceiro', true), /row-level security/);
+    await assert.rejects(inserir('op-definitiva', 'gestor', false), /row-level security/);
+    await assert.rejects(consultar('acesso', "UPDATE usuario SET hash = 'x' WHERE login = 'ana'", operador), /permission denied/);
+    await assert.rejects(consultar('acesso', 'SELECT count(*) FROM usuario', operador), /permission denied/);
+    try {
+      await inserir('op-gestor', 'gestor', true);  // o que o operador pode: um gestor com senha provisória
+    } finally { await sql("DELETE FROM usuario WHERE login LIKE 'op-%'"); }
+  });
+
+  await t.test('erros de senha simultâneos não furam o limite: no máximo 5 tentativas de senha passam', async () => {
+    const login = 'z' + Date.now().toString(36);
+    await sql(`INSERT INTO usuario (login, cooperativa_id, papel, sal, hash) SELECT '${login}', cooperativa_id, papel, sal, hash FROM usuario WHERE login = 'ana'`);
+    try {
+      const r = await Promise.all(Array.from({ length: 25 }, (_, i) => pedir('POST', '/login', { corpo: { usuario: login, senha: 'errada-' + i } })));
+      const tentadas = r.filter(x => x.status === 401).length;
+      assert.ok(tentadas <= 5, `${tentadas} tentativas de senha passaram do limite de 5`);
+      assert.ok(r.every(x => [401, 429].includes(x.status)));
+      assert.equal((await pedir('POST', '/login', { corpo: { usuario: login, senha: 'lab' } })).status, 429, 'nem a senha certa entra na espera');
+    } finally { await sql(`DELETE FROM usuario WHERE login = '${login}'`); }
   });
 
   // Só da máquina: de dentro do Compose não há como parar um serviço. O gateway tem de sobreviver à queda do banco.
