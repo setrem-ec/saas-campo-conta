@@ -134,12 +134,48 @@ async function identificar(req) {
     const usuario = await acesso.buscarUsuario(claims.sub);
     if (!usuario || usuario.tenant !== claims.tenant) return undefined;  // cooperativa que o gateway nao conhece (divida D3)
     if (!usuario.ativo || !usuario.cooperativa_ativa) return { recusa: 'acesso desativado' };
-    return { tenant: usuario.tenant, usuario: usuario.login, papel: usuario.papel };
+    return { tenant: usuario.tenant, usuario: usuario.login, papel: usuario.papel, provisoria: usuario.provisoria };
   }
   // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
   if (!Object.hasOwn(TOKENS, token)) return undefined;
   if (!await acesso.cooperativaAtiva(TOKENS[token].tenant)) return { recusa: 'cooperativa desativada' };
-  return { ...TOKENS[token], papel: 'balanceiro' };
+  return { ...TOKENS[token], papel: 'balanceiro', fixo: true };
+}
+
+function contarErro(conta) {
+  if (++conta.erros >= LOGIN_ERROS_MAXIMO) Object.assign(conta, { erros: 0, livre_em: Date.now() + LOGIN_ESPERA_S * 1000 });
+}
+
+// POST /senha: quem chama troca a propria senha. A atual errada conta como erro de login (mesmo limite).
+async function trocarSenha(req, res, quem) {
+  if (quem.fixo) return responder(res, 403, { erro: 'o token fixo nao troca senha' });
+  if (!(Number(req.headers['content-length']) <= 1000)) return responder(res, 413, { erro: 'corpo ausente ou grande demais' });
+  let pedido = null;
+  try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* 401 abaixo */ }
+  const { atual, nova } = pedido || {};
+  const usuario = await acesso.buscarUsuario(quem.usuario);
+  if (!tentativas.has(quem.usuario)) tentativas.set(quem.usuario, { erros: 0, livre_em: 0, em_curso: 0 });
+  const conta = tentativas.get(quem.usuario);
+  const lotado = conta.erros + conta.em_curso >= LOGIN_ERROS_MAXIMO;
+  const espere_s = lotado && conta.livre_em <= Date.now() ? LOGIN_ESPERA_S : Math.ceil((conta.livre_em - Date.now()) / 1000);
+  if (espere_s > 0) {
+    res.setHeader('Retry-After', String(espere_s));
+    return responder(res, 429, { erro: `muitas senhas erradas seguidas: tente de novo em ${espere_s} s`, espere_s });
+  }
+  conta.em_curso++;
+  let confere = false;
+  try { confere = typeof atual === 'string' && await acesso.senhaConfere(usuario, atual); } finally { conta.em_curso--; }
+  if (!confere) {
+    contarErro(conta);
+    log(S, `TROCA DE SENHA RECUSADA usuario=${quem.usuario} (senha atual errada)`);
+    return responder(res, 401, { erro: 'senha atual errada' });
+  }
+  conta.erros = 0;
+  if (typeof nova !== 'string' || nova.length < 10 || nova.length > 200) return responder(res, 422, { erro: 'a senha nova precisa ter de 10 a 200 caracteres' });
+  if (nova === atual) return responder(res, 422, { erro: 'a senha nova precisa ser diferente da atual' });
+  await acesso.trocarSenha(quem.usuario, quem.tenant, nova);
+  log(S, `SENHA TROCADA usuario=${quem.usuario}`);
+  responder(res, 200, { ok: true });
 }
 
 // A senha so vale no corpo: endereco fica em historico e em log. Por isso o login le o corpo
@@ -170,7 +206,7 @@ async function login(req, res) {
   let confere = false;
   try { confere = typeof senha === 'string' && await acesso.senhaConfere(cadastrado, senha); } finally { conta.em_curso--; }
   if (!confere) {
-    if (++conta.erros >= LOGIN_ERROS_MAXIMO) Object.assign(conta, { erros: 0, livre_em: Date.now() + LOGIN_ESPERA_S * 1000 });
+    contarErro(conta);
     // O texto digitado nao vai ao log: pode trazer quebra de linha, ou a senha no campo errado (divida D5).
     log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);
     return responder(res, 401, { erro: 'usuario ou senha invalidos' });
@@ -229,6 +265,10 @@ http.createServer(async (req, res) => {
   try { quem = await identificar(req); } catch (erro) { return semAcesso(res, erro); }
   if (!quem) return responder(res, 401, { erro: 'token ausente ou invalido' });
   if (quem.recusa) return responder(res, 403, { erro: quem.recusa });
+  // Quem entrou com a senha provisoria so consegue trocar a senha.
+  const ehTroca = req.method === 'POST' && caminho === '/senha';
+  if (quem.provisoria && !ehTroca) return responder(res, 403, { erro: 'troque a senha provisoria antes de usar o sistema: POST /senha com { atual, nova }' });
+  if (ehTroca) return trocarSenha(req, res, quem).catch(erro => semAcesso(res, erro));
   const { tenant } = quem;
   if (exigeGestor(req.method, caminho) && quem.papel !== 'gestor') {
     log(S, `tenant=${tenant} usuario=${quem.usuario} ${req.method} ${caminho} RECUSADO (papel ${quem.papel || 'nenhum'})`);
@@ -285,6 +325,8 @@ http.createServer(async (req, res) => {
 // GET  /chaves               -> estado de todas as chaves
 // POST /chaves/<nome>/<on|off>
 // GET  /fila                 -> eventos da outbox ainda nao entregues e, se houver, os recusados, por motivo
+// GET  /cooperativas         -> as cooperativas abertas
+// POST /cooperativas         -> { id, nome, gestor }: abre a cooperativa e devolve o login e a senha provisoria do gestor (uma vez)
 // GET  /limite               -> limite por tenant e por faixa: configuracao, pedidos em andamento e na fila
 const DONO = { 'limite-tenant': null, 'filtro-app': PRODUCAO, 'relay-duplica': PRODUCAO, 'idempotencia': COBRANCA };
 const SEGREDO_OPERADOR = exigirSegredo('SEGREDO_OPERADOR');
@@ -293,6 +335,21 @@ const OPERADOR = { authorization: 'Basic ' + Buffer.from('operador:' + SEGREDO_O
 // O navegador manda a senha guardada ate num pedido feito por pagina de outro site; o Origin diz de
 // que pagina o pedido saiu. Sem Origin e o curl: segue (divida D1).
 const deOutroSite = req => req.headers.origin !== undefined && req.headers.origin !== 'http://' + req.headers.host;
+
+const ID_COOPERATIVA = /^[a-z][a-z0-9-]{2,29}$/;
+const LOGIN_GESTOR = /^[a-z0-9][a-z0-9-]{0,29}$/;
+
+async function abrirCooperativa(req, res) {
+  const { dados } = await lerEntrada(req);
+  const { id, nome, gestor } = dados;
+  if (typeof id !== 'string' || !ID_COOPERATIVA.test(id)) return responder(res, 422, { erro: 'id: de 3 a 30 letras minusculas, numeros ou hifen, comecando por letra' });
+  if (typeof nome !== 'string' || nome.trim().length < 1 || nome.length > 100) return responder(res, 422, { erro: 'nome: de 1 a 100 caracteres' });
+  if (typeof gestor !== 'string' || !LOGIN_GESTOR.test(gestor)) return responder(res, 422, { erro: 'gestor: de 1 a 30 letras minusculas, numeros ou hifen' });
+  const aberta = await acesso.abrirCooperativa({ id, nome, gestor });
+  if (!aberta) return responder(res, 409, { erro: 'ja existe cooperativa com este id' });
+  log(S, `COOPERATIVA ${id} aberta, primeiro gestor ${aberta.login}`);  // a senha provisoria nunca vai ao log
+  responder(res, 201, { id, nome, ...aberta });
+}
 
 http.createServer(async (req, res) => {
   res.setHeader('Content-Security-Policy', POLITICA_PAINEL);
@@ -334,7 +391,9 @@ http.createServer(async (req, res) => {
       const r = await chamar(`${DONO[nome]}/lab/${nome}/${valor}`, { metodo: 'POST', cabecalhos: OPERADOR });
       return responder(res, r.status, { [nome]: r.corpo[nome] });
     }
-    responder(res, 404, { erro: 'painel: use /chaves, /fila ou /limite' });
+    if (caminho === '/cooperativas' && req.method === 'GET') return responder(res, 200, { cooperativas: await acesso.listarCooperativas() });
+    if (caminho === '/cooperativas' && req.method === 'POST') return abrirCooperativa(req, res);
+    responder(res, 404, { erro: 'painel: use /chaves, /fila, /limite ou /cooperativas' });
   } catch (erro) {
     responder(res, 503, { erro: 'servico dono da chave esta fora do ar' });
   }
