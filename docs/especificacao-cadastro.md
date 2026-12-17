@@ -1,6 +1,6 @@
 # Especificação do cadastro
 
-**Status:** aceita pelo dono do produto em 14/12/2026. **Nada disto existe no código ainda.** O que o sistema faz hoje está em `especificacao.md`. A decisão de arquitetura está no ADR 019.
+**Status:** aceita pelo dono do produto em 14/12/2026. **Implementada em 17/12/2026, nos PRs 8 a 11 (#28 a #31); a tela é o PR 12, em `especificacao-tela-cadastro.md`.** O que o sistema faz hoje está em `especificacao.md`. A decisão de arquitetura está no ADR 019.
 
 ## Problema
 

@@ -39,6 +39,13 @@ test('banco de acesso', async (t) => {
     assert.deepEqual(Object.keys(claims).sort(), ['exp', 'iat', 'iss', 'sub', 'tenant']);
   });
 
+  await t.test('o login informa o papel e se a senha ainda é provisória (a tela usa)', async () => {
+    const r = await pedir('POST', '/login', { corpo: { usuario: 'ana', senha: 'lab' } });
+    assert.equal(r.dados.papel, 'gestor');
+    assert.equal(r.dados.provisoria, false);
+    assert.equal((await pedir('POST', '/login', { corpo: { usuario: 'carla', senha: 'lab' } })).dados.papel, 'balanceiro');
+  });
+
   await t.test('o papel vale na hora: mudado no banco, o mesmo token passa a poder', async () => {
     const token = await entrar('carla');
     const cadastrar = codigo => pedir('POST', '/associados', { token, corpo: { codigo, nome: 'Teste de papel' } });
