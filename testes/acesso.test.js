@@ -7,7 +7,8 @@
 // Efeito de cada execução: nenhum. As mudanças feitas direto no banco são desfeitas ao fim de cada teste.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { consultar } = require('./banco');
+const { execFileSync } = require('node:child_process');
+const { consultar, DENTRO } = require('./banco');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
 
@@ -71,5 +72,24 @@ test('banco de acesso', async (t) => {
       assert.equal((await pedir('GET', '/cotas', { token: 'tok-burica' })).status, 200, 'a outra segue');
     } finally { await sql("UPDATE cooperativa SET ativa = true WHERE id = 'alvorada'"); }
     assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
+  });
+
+  // Só da máquina: de dentro do Compose não há como parar um serviço. O gateway tem de sobreviver à queda do banco.
+  await t.test('sem o banco de acesso, toda rota com token e o login respondem 503, e o gateway segue de pé', { skip: DENTRO && 'só da máquina' }, async () => {
+    const compose = (...a) => execFileSync('docker', ['compose', ...a], { stdio: 'ignore', timeout: 60000 });
+    const token = await entrar('ana');
+    compose('stop', 'acesso-db');
+    try {
+      assert.equal((await pedir('GET', '/cotas', { token })).status, 503);
+      assert.equal((await pedir('GET', '/cotas', { token: 'tok-alvorada' })).status, 503);
+      assert.equal((await pedir('POST', '/login', { corpo: { usuario: 'ana', senha: 'lab' } })).status, 503);
+      assert.equal((await pedir('GET', '/saude')).status, 200, 'o gateway caiu junto com o banco');
+    } finally { compose('start', 'acesso-db'); }
+    let volta = 0;
+    for (let i = 0; i < 40 && volta !== 200; i++) {
+      volta = (await pedir('GET', '/cotas', { token: 'tok-alvorada' })).status;
+      if (volta !== 200) await new Promise(r => setTimeout(r, 500));
+    }
+    assert.equal(volta, 200, 'o gateway não voltou a atender depois que o banco voltou');
   });
 });

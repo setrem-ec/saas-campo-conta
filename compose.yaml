@@ -18,6 +18,13 @@ services:
     volumes: ["./cobranca/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d cobranca"], interval: 2s, timeout: 2s, retries: 30 }
 
+  # Cooperativas e usuarios (ADR 019). So o gateway conecta.
+  acesso-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: lab, POSTGRES_DB: acesso }
+    volumes: ["./acesso/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d acesso"], interval: 2s, timeout: 2s, retries: 30 }
+
   producao:
     build: .
     image: campoconta-base
@@ -47,6 +54,7 @@ services:
     environment:
       PRODUCAO_URL: "http://producao:3000"
       COBRANCA_URL: "http://cobranca:3000"
+      ACESSO_DB_HOST: acesso-db
       SEGREDO_GATEWAY: "${SEGREDO_GATEWAY:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
       JWT_SEGREDO: "${JWT_SEGREDO:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
       MAX_SIMULTANEAS: "${MAX_SIMULTANEAS:-40}"
@@ -61,7 +69,7 @@ services:
       # Segredo de operador do painel 8081 e das rotas /lab: curl.exe -u operador:bancada-operador
       SEGREDO_OPERADOR: "${SEGREDO_OPERADOR:?falta no .env; sem .env, copie o exemplo.env (README.md)}"
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
-    depends_on: [producao, cobranca]
+    depends_on: { producao: { condition: service_started }, cobranca: { condition: service_started }, acesso-db: { condition: service_healthy } }
     stop_grace_period: 1s
 
   # So sobe quando chamado: docker compose run --rm ferramentas node <script>.js

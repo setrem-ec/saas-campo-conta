@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { log, lerUrl, lerEntrada, responder, chamar, assinar, operadorConfere, exigirSegredo } = require('../comum/util');
 const jwt = require('./jwt');
+const acesso = require('./acesso');
 
 const S = 'gateway';
 const PRODUCAO = process.env.PRODUCAO_URL;
@@ -19,26 +20,16 @@ const SEGREDO_GATEWAY = exigirSegredo('SEGREDO_GATEWAY');  // assina o tenant qu
 const JWT_SEGREDO = exigirSegredo('JWT_SEGREDO');          // assina o token de quem fez login
 const JWT_VALIDADE_S = 3600;
 
-// Login (ADR 014): usuario e senha -> JWT com o tenant dentro. Usuarios de bancada, com a
-// senha em texto: num produto real, isto e um provedor de identidade (achado P3).
-// O que importa aqui e ONDE o tenant nasce: no gateway.
-// O papel diz o que a pessoa pode fazer (especificacao do cadastro): o gestor cadastra, o balanceiro so consulta e registra entrega.
-const USUARIOS = {
-  ana:   { senha: 'lab', tenant: 'alvorada', papel: 'gestor' },
-  beto:  { senha: 'lab', tenant: 'burica',   papel: 'gestor' },
-  carla: { senha: 'lab', tenant: 'alvorada', papel: 'balanceiro' },
-};
-
-// As cooperativas que o gateway conhece: token assinado para outra nao entra (divida D3).
-const COOPERATIVAS = new Set(Object.values(USUARIOS).map(u => u.tenant));
+// Login (ADR 014): usuario e senha -> JWT com o tenant dentro. Usuarios e cooperativas moram no banco de
+// acesso (ADR 019), com a senha em scrypt. O que importa aqui e ONDE o tenant nasce: no gateway.
 
 // Tokens fixos de bancada: continuam valendo para os comandos dos experimentos e da demo.
 const TOKENS = {
-  'tok-alvorada': { tenant: 'alvorada', usuario: 'ana', papel: 'bancada' },
-  'tok-burica':   { tenant: 'burica',   usuario: 'beto', papel: 'bancada' },
+  'tok-alvorada': { tenant: 'alvorada', usuario: 'ana' },
+  'tok-burica':   { tenant: 'burica',   usuario: 'beto' },
 };
 
-// So o gestor escreve no cadastro. O token fixo ("bancada") so consulta e registra entrega.
+// So o gestor escreve no cadastro. O token fixo tem sempre o papel de balanceiro (ADR 019): so consulta e registra entrega.
 const exigeGestor = (metodo, caminho) => ['POST', 'PUT'].includes(metodo) && (caminho === '/associados' || /^\/(associados|cotas)\//.test(caminho));
 
 // A tela abre sem token; os dados que ela mostra, nao. So estes tres arquivos sao servidos.
@@ -90,7 +81,7 @@ const ESPERA_MAXIMA_MS = inteiro('ESPERA_MAXIMA_MS', 5000);
 // seguidos, nem a senha certa entra por LOGIN_ESPERA_S. Vive na memoria: reiniciar o gateway zera.
 const LOGIN_ERROS_MAXIMO = inteiro('LOGIN_ERROS_MAXIMO', 5, 1);
 const LOGIN_ESPERA_S = inteiro('LOGIN_ESPERA_S', 60, 1);
-const tentativas = Object.fromEntries(Object.keys(USUARIOS).map(u => [u, { erros: 0, livre_em: 0 }]));
+const tentativas = new Map();  // login -> { erros, livre_em }, criado na primeira tentativa
 
 const emAndamento = {};  // "tenant faixa" -> requisicoes em andamento
 const filas = {};        // "tenant faixa" -> pedidos esperando vaga, do mais antigo para o mais novo
@@ -133,14 +124,22 @@ function devolverVaga(tenant, faixa) {
   proximo.resolver('vaga');
 }
 
-function identificar(req) {
+// Devolve quem chama e o que pode; undefined se o token nao vale (401); { recusa } se vale mas o banco nega (403).
+// O banco diz a cada pedido: o usuario e a cooperativa seguem ativos? Com que papel? Sem o banco, lanca (503).
+async function identificar(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (token.split('.').length === 3) {
     const claims = jwt.verificar(token, JWT_SEGREDO);
-    return claims && COOPERATIVAS.has(claims.tenant) ? { tenant: claims.tenant, usuario: claims.sub, papel: claims.papel } : undefined;
+    if (!claims) return undefined;
+    const usuario = await acesso.buscarUsuario(claims.sub);
+    if (!usuario || usuario.tenant !== claims.tenant) return undefined;  // cooperativa que o gateway nao conhece (divida D3)
+    if (!usuario.ativo || !usuario.cooperativa_ativa) return { recusa: 'acesso desativado' };
+    return { tenant: usuario.tenant, usuario: usuario.login, papel: usuario.papel };
   }
   // hasOwn: so vale o que esta escrito no mapa. Sem ele, "constructor" passaria por token (achado S6).
-  return Object.hasOwn(TOKENS, token) ? TOKENS[token] : undefined;
+  if (!Object.hasOwn(TOKENS, token)) return undefined;
+  if (!await acesso.cooperativaAtiva(TOKENS[token].tenant)) return { recusa: 'cooperativa desativada' };
+  return { ...TOKENS[token], papel: 'balanceiro' };
 }
 
 // A senha so vale no corpo: endereco fica em historico e em log. Por isso o login le o corpo
@@ -154,24 +153,36 @@ async function login(req, res) {
   let pedido = null;
   try { pedido = JSON.parse((await lerEntrada(req)).bruto); } catch { /* corpo invalido ou cortado: 401 abaixo */ }
   const { usuario, senha } = pedido || {};
-  const existe = typeof usuario === 'string' && Object.hasOwn(USUARIOS, usuario);
-  const conta = existe ? tentativas[usuario] : { erros: 0, livre_em: 0 };
+  const cadastrado = typeof usuario === 'string' ? await acesso.buscarUsuario(usuario) : undefined;
+  const existe = Boolean(cadastrado);
+  if (existe && !tentativas.has(usuario)) tentativas.set(usuario, { erros: 0, livre_em: 0 });
+  const conta = existe ? tentativas.get(usuario) : { erros: 0, livre_em: 0 };
   const espere_s = Math.ceil((conta.livre_em - Date.now()) / 1000);
   if (espere_s > 0) {
     log(S, `LOGIN RECUSADO usuario=${usuario} (espera de ${espere_s} s)`);
     res.setHeader('Retry-After', String(espere_s));
     return responder(res, 429, { erro: `muitas senhas erradas seguidas: tente de novo em ${espere_s} s`, espere_s });
   }
-  if (!existe || typeof senha !== 'string' || USUARIOS[usuario].senha !== senha) {
+  if (typeof senha !== 'string' || !await acesso.senhaConfere(cadastrado, senha)) {
     if (++conta.erros >= LOGIN_ERROS_MAXIMO) Object.assign(conta, { erros: 0, livre_em: Date.now() + LOGIN_ESPERA_S * 1000 });
     // O texto digitado nao vai ao log: pode trazer quebra de linha, ou a senha no campo errado (divida D5).
     log(S, `LOGIN RECUSADO usuario=${existe ? usuario : 'desconhecido'}`);
     return responder(res, 401, { erro: 'usuario ou senha invalidos' });
   }
   conta.erros = 0;  // so erros seguidos contam
-  const { tenant } = USUARIOS[usuario];
+  if (!cadastrado.ativo || !cadastrado.cooperativa_ativa) {
+    log(S, `LOGIN RECUSADO usuario=${usuario} (acesso desativado)`);
+    return responder(res, 403, { erro: 'acesso desativado' });
+  }
+  const { tenant } = cadastrado;
   log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
-  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant, papel: USUARIOS[usuario].papel }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
+  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
+}
+
+// Sem o banco de acesso, ninguem entra nem registra (ADR 019): e o preco de a desativacao valer na hora.
+function semAcesso(res, erro) {
+  log(S, `ACESSO INDISPONIVEL: ${erro.message}`);
+  if (!res.headersSent) responder(res, 503, { erro: 'banco de acesso indisponivel' });
 }
 
 function servirTela(res, [arquivo, tipo]) {
@@ -206,10 +217,12 @@ http.createServer(async (req, res) => {
   if (caminho === '/saude') return responder(res, 200, { gateway: 'ok' });
 
   if (req.method === 'GET' && Object.hasOwn(ESTATICOS, caminho)) return servirTela(res, ESTATICOS[caminho]);
-  if (req.method === 'POST' && caminho === '/login') return login(req, res);
+  if (req.method === 'POST' && caminho === '/login') return login(req, res).catch(erro => semAcesso(res, erro));
 
-  const quem = identificar(req);
+  let quem;
+  try { quem = await identificar(req); } catch (erro) { return semAcesso(res, erro); }
   if (!quem) return responder(res, 401, { erro: 'token ausente ou invalido' });
+  if (quem.recusa) return responder(res, 403, { erro: quem.recusa });
   const { tenant } = quem;
   if (exigeGestor(req.method, caminho) && quem.papel !== 'gestor') {
     log(S, `tenant=${tenant} usuario=${quem.usuario} ${req.method} ${caminho} RECUSADO (papel ${quem.papel || 'nenhum'})`);
