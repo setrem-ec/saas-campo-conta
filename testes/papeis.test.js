@@ -13,6 +13,7 @@ const assert = require('node:assert/strict');
 const { consultar } = require('./banco');
 
 const COTA = "INSERT INTO cota (tenant_id, associado, safra, limite_kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
+const ASSOCIADO = "INSERT INTO associado (tenant_id, codigo, nome) SELECT 'alvorada', 'X', 'X' WHERE false";
 const ENTREGA = "INSERT INTO entrega (tenant_id, associado, safra, kg) SELECT 'alvorada', 'X', '2026', 1 WHERE false";
 const EVENTO = "INSERT INTO outbox (tipo, tenant_id, payload) SELECT 'X', 'alvorada', '{}' WHERE false";
 const TAXA = "INSERT INTO taxa (tenant_id, entrega_id, associado, kg, valor) SELECT 'alvorada', 1, 'X', 1, 1 WHERE false";
@@ -25,7 +26,7 @@ const PAPEIS = [
     pode: ['SELECT count(*) FROM outbox', 'UPDATE outbox SET enviado_em = now() WHERE false',
       "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false"],
     naoPode: [
-      'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', COTA, ENTREGA, EVENTO,
+      'SELECT count(*) FROM cota', 'SELECT count(*) FROM entrega', 'SELECT count(*) FROM associado', COTA, ENTREGA, EVENTO,
       'UPDATE cota SET entregue_kg = 0 WHERE false', 'UPDATE entrega SET kg = 1 WHERE false',
       'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false',
       "UPDATE outbox SET payload = '{}' WHERE false", "UPDATE outbox SET tenant_id = 'burica' WHERE false",
@@ -35,9 +36,9 @@ const PAPEIS = [
   },
   {
     banco: 'producao', papel: 'app_producao', quem: 'a produção',
-    pode: ['UPDATE cota SET entregue_kg = 0 WHERE false', ENTREGA, EVENTO],
+    pode: ['UPDATE cota SET entregue_kg = 0 WHERE false', ENTREGA, EVENTO, ASSOCIADO, 'UPDATE associado SET nome = \'X\' WHERE false'],
     naoPode: [
-      'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false',
+      'DELETE FROM associado WHERE false', 'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false',
       'UPDATE outbox SET enviado_em = now() WHERE false', "UPDATE outbox SET recusado_em = now(), motivo_recusa = 'X' WHERE false",
     ],
   },
@@ -51,9 +52,9 @@ const PAPEIS = [
   },
   {
     banco: 'producao', papel: 'operador_exclusao', quem: 'a exclusão, no banco da produção,',
-    pode: ['DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false'],
+    pode: ['DELETE FROM associado WHERE false', 'DELETE FROM cota WHERE false', 'DELETE FROM entrega WHERE false', 'DELETE FROM outbox WHERE false'],
     naoPode: [
-      COTA, ENTREGA, EVENTO, 'UPDATE cota SET limite_kg = 1 WHERE false',
+      ASSOCIADO, 'UPDATE associado SET nome = \'X\' WHERE false', COTA, ENTREGA, EVENTO, 'UPDATE cota SET limite_kg = 1 WHERE false',
       'UPDATE entrega SET kg = 1 WHERE false', 'UPDATE outbox SET enviado_em = now() WHERE false',
     ],
   },

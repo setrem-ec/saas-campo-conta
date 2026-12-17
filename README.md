@@ -110,6 +110,8 @@ Com o sistema no ar, abra `http://localhost:8080`. Cada coluna é uma cooperativ
 | Alvorada | `ana` | `lab` |
 | Buricá | `beto` | `lab` |
 
+Papéis: `ana` e `beto` são gestores (cadastram associados e cotas). `carla`, da Alvorada, é balanceira (senha `lab`): consulta e registra entrega, e recebe 403 ao cadastrar. Os tokens fixos `tok-alvorada` e `tok-burica` também só consultam e registram entrega.
+
 Registre uma entrega numa coluna e peça o número dela na outra: a resposta é "não encontrada".
 
 - **A tela não é item de nenhuma Etapa.** O seu PI não perde nota por não ter uma.
