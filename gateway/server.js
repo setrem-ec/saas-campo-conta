@@ -392,7 +392,7 @@ http.createServer(async (req, res) => {
       return responder(res, r.status, { [nome]: r.corpo[nome] });
     }
     if (caminho === '/cooperativas' && req.method === 'GET') return responder(res, 200, { cooperativas: await acesso.listarCooperativas() });
-    if (caminho === '/cooperativas' && req.method === 'POST') return abrirCooperativa(req, res);
+    if (caminho === '/cooperativas' && req.method === 'POST') return await abrirCooperativa(req, res);
     responder(res, 404, { erro: 'painel: use /chaves, /fila, /limite ou /cooperativas' });
   } catch (erro) {
     responder(res, 503, { erro: 'servico dono da chave esta fora do ar' });

@@ -118,7 +118,7 @@ test('abrir cooperativa e trocar a senha', async (t) => {
 
   await t.test('10. nenhuma senha aparece no banco nem no log', async () => {
     for (const senha of [provisoria, definitiva]) {
-      assert.equal(await consultar('acesso', `SELECT count(*) FROM usuario WHERE hash = '${senha}' OR sal = '${senha}'`), '0');
+      assert.equal(await consultar('acesso', `SELECT count(*) FROM usuario u WHERE u::text LIKE '%${senha}%'`), '0', 'a senha apareceu em alguma coluna do usuário');
     }
     assert.equal(await consultar('acesso', `SELECT provisoria FROM usuario WHERE login = '${login}'`), 'f', 'a senha segue provisória depois da troca');
     if (!DENTRO) {
