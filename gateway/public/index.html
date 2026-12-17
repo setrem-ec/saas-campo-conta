@@ -35,12 +35,45 @@
   </form>
 </template>
 
+<template id="tpl-troca">
+  <form class="troca">
+    <h3>Troque a senha provisória</h3>
+    <p class="nota">Quem criou o seu acesso conhece esta senha. Escolha a sua, com 10 caracteres ou mais, para usar o sistema.</p>
+    <label>Senha provisória <input name="atual" type="password" autocomplete="current-password" required></label>
+    <label>Senha nova <input name="nova" type="password" minlength="10" autocomplete="new-password" required></label>
+    <button type="submit">Trocar a senha</button>
+    <p class="msg"></p>
+  </form>
+</template>
+
 <template id="tpl-logado">
   <div class="token">
     <div class="token-cab">O que tem no seu token <button class="sair" type="button">Sair</button></div>
     <dl class="claims"></dl>
     <p class="nota">O JWT não é cifrado: qualquer um lê. A assinatura garante que ninguém mudou o <code>tenant</code> sem o segredo do gateway.</p>
   </div>
+
+  <p class="ultima"></p>
+
+  <section class="cadastro" hidden>
+    <h3>Associados e cotas <span class="etiqueta">só o gestor cadastra</span></h3>
+    <div class="rolagem"><table class="associados"></table></div>
+    <form class="novo-associado">
+      <label>Código <input name="codigo" maxlength="20" pattern="[A-Za-z0-9-]{1,20}" required></label>
+      <label>Nome <input name="nome" maxlength="100" required></label>
+      <label>Cota (kg) <input name="limite" type="number" min="1" max="1000000000" step="1" required></label>
+      <button type="submit">Cadastrar associado</button>
+    </form>
+    <h3>Pessoas com acesso</h3>
+    <div class="rolagem"><table class="pessoas"></table></div>
+    <form class="nova-pessoa">
+      <label>Nome de acesso <input name="nome" maxlength="30" pattern="[a-z0-9][a-z0-9\-]*" placeholder="maria" required></label>
+      <label>Papel <select name="papel"><option value="balanceiro">balanceiro</option><option value="gestor">gestor</option></select></label>
+      <button type="submit">Criar acesso</button>
+    </form>
+    <div class="provisoria" hidden></div>
+  </section>
+  <p class="so-gestor" hidden>O cadastro de associados, cotas e pessoas é do gestor. Aqui você consulta e registra entregas.</p>
 
   <h3>Cotas da safra</h3>
   <div class="cotas"></div>
@@ -67,7 +100,6 @@
     <button class="relatorio" type="button">Relatório (produção + cobrança)</button>
   </div>
 
-  <p class="ultima"></p>
 </template>
 
 <script src="/app.js"></script>

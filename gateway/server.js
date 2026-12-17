@@ -219,7 +219,7 @@ async function login(req, res) {
   }
   const { tenant } = cadastrado;
   log(S, `LOGIN usuario=${usuario} tenant=${tenant}`);
-  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S });
+  responder(res, 200, { token: jwt.assinar({ sub: usuario, tenant }, JWT_SEGREDO, JWT_VALIDADE_S), expira_em_s: JWT_VALIDADE_S, papel: cadastrado.papel, provisoria: cadastrado.provisoria });
 }
 
 // Sem o banco de acesso, ninguem entra nem registra (ADR 019): e o preco de a desativacao valer na hora.
