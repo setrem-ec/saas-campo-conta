@@ -66,6 +66,29 @@ const PAPEIS = [
       'UPDATE evento_processado SET processado_em = now() WHERE false',
     ],
   },
+  {
+    banco: 'acesso', papel: 'app_acesso_leitor', quem: 'o leitor do acesso',
+    pode: ['SELECT count(*) FROM usuario', 'SELECT count(*) FROM cooperativa'],
+    naoPode: [
+      "INSERT INTO cooperativa (id, nome) SELECT 'xxx', 'X' WHERE false", 'UPDATE cooperativa SET ativa = false WHERE false',
+      "INSERT INTO usuario (login, cooperativa_id, papel, sal, hash) SELECT 'x', 'alvorada', 'gestor', 'x', 'x' WHERE false",
+      'UPDATE usuario SET ativo = false WHERE false', 'DELETE FROM usuario WHERE false', 'DELETE FROM cooperativa WHERE false',
+    ],
+  },
+  {
+    banco: 'acesso', papel: 'app_acesso_escritor', quem: 'o escritor do acesso',
+    pode: ['UPDATE usuario SET ativo = true WHERE false', "INSERT INTO usuario (login, cooperativa_id, papel, sal, hash) SELECT 'x', 'alvorada', 'gestor', 'x', 'x' WHERE false"],
+    naoPode: [
+      'UPDATE cooperativa SET ativa = false WHERE false', "INSERT INTO cooperativa (id, nome) SELECT 'xxx', 'X' WHERE false",
+      "UPDATE usuario SET cooperativa_id = 'burica' WHERE false", "UPDATE usuario SET login = 'x' WHERE false",
+      'DELETE FROM usuario WHERE false', 'DELETE FROM cooperativa WHERE false',
+    ],
+  },
+  {
+    banco: 'acesso', papel: 'app_acesso_operador', quem: 'o operador do acesso',
+    pode: ['UPDATE cooperativa SET ativa = true WHERE false', "INSERT INTO cooperativa (id, nome) SELECT 'xxx', 'X' WHERE false"],
+    naoPode: ['DELETE FROM usuario WHERE false', 'DELETE FROM cooperativa WHERE false', "UPDATE usuario SET papel = 'gestor' WHERE false", "UPDATE usuario SET cooperativa_id = 'burica' WHERE false"],
+  },
 ];
 
 test('permissões dos papéis do banco', async (t) => {
@@ -85,9 +108,9 @@ test('permissões dos papéis do banco', async (t) => {
   }
 
   // Superusuário, quem tem BYPASSRLS e o dono da tabela ignoram a política por linha, e nenhum GRANT mostra isso.
-  for (const [banco, papeis] of [['producao', 3], ['cobranca', 2]]) {
+  for (const [banco, papeis] of [['producao', 3], ['cobranca', 2], ['acesso', 3]]) {
     await t.test(`no banco ${banco}, nenhum papel do sistema ignora a política por linha`, async () => {
-      const doSistema = "rolname IN ('app_producao', 'app_relay', 'app_cobranca', 'operador_exclusao')";
+      const doSistema = "rolname IN ('app_producao', 'app_relay', 'app_cobranca', 'operador_exclusao', 'app_acesso_leitor', 'app_acesso_escritor', 'app_acesso_operador')";
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema}`), String(papeis));
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_roles WHERE ${doSistema} AND (rolsuper OR rolbypassrls)`), '0');
       assert.equal(await consultar(banco, `SELECT count(*) FROM pg_tables JOIN pg_roles ON rolname = tableowner WHERE ${doSistema}`), '0',

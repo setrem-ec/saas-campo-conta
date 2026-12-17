@@ -1,6 +1,6 @@
 # ADR 019 — Cooperativas e usuários moram num banco próprio, que só o gateway acessa
 
-**Status:** aceito em 14/12/2026 · **ainda não implementado** · a especificação está em `../especificacao-cadastro.md`
+**Status:** aceito em 14/12/2026 · **implementado em 17/12/2026 (PR 9): banco, login por scrypt e conferência a cada pedido; as rotas de escrita (PRs 10 e 11) ainda não** · medido com o banco no ar, 100 usuários, 17/12: Q6 p95 de 9,8 ms (antes, 13 ms) e Q7 p95 de 2,21 s (antes, 2,2 s) · a especificação está em `../especificacao-cadastro.md`
 
 ## Contexto
 
