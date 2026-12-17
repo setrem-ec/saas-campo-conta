@@ -224,7 +224,7 @@ http.createServer(async (req, res) => {
       log(S, `req=${rid} tenant=${tenant} associado ${a.codigo} cadastrado`);
       return responder(res, 201, { tenant, ...a });
     }
-    if (caminho.startsWith('/associados/') && req.method === 'PUT') {
+    if (/^\/associados\/[^/]+$/.test(caminho) && req.method === 'PUT') {
       return responder(res, 200, { tenant, ...await corrigirAssociado(tenant, decodeURIComponent(caminho.split('/')[2] || ''), dados.nome) });
     }
     if (/^\/cotas\/[^/]+\/[^/]+$/.test(caminho) && req.method === 'PUT') {

@@ -7,6 +7,7 @@
 // duas cooperativas. As taxas das entregas aparecem na cobrança.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { consultar } = require('./banco');
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
@@ -32,7 +33,7 @@ async function entrar(usuario) {
   return r.dados.token;
 }
 
-const unico = () => 'T' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+const unico = () => 'T' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex');  // 1 + 8 + 10 = 19 caracteres, dentro dos 20
 const cotaDe = async (token, codigo) => (await pedir('GET', '/cotas', { token })).dados.cotas.find(c => c.associado === codigo);
 
 test('associado e cota', async (t) => {
@@ -104,7 +105,11 @@ test('associado e cota', async (t) => {
       pedidos.push(pedir('POST', '/entregas', { token: gestor, corpo: { associado: codigo, safra: '2026', kg: 100 } }));
       pedidos.push(pedir('PUT', `/cotas/${codigo}/2026`, { token: gestor, corpo: { limite_kg: 2000 - 150 * (i + 1) } }));
     }
-    await Promise.all(pedidos);
+    const respostas = await Promise.all(pedidos);
+    const entregas = respostas.filter((_, i) => i % 2 === 0), reducoes = respostas.filter((_, i) => i % 2 === 1);
+    for (const r of respostas) assert.ok([200, 201, 422].includes(r.status), `resposta inesperada ${r.status}: ${r.texto}`);
+    assert.ok(entregas.some(r => r.status === 201), 'nenhuma entrega foi aceita: o teste não exercitou a corrida');
+    assert.ok(reducoes.some(r => r.status === 200), 'nenhuma redução foi aceita: o teste não exercitou a corrida');
     const c = await cotaDe(gestor, codigo);
     assert.ok(c.entregue_kg <= c.limite_kg, `entregue ${c.entregue_kg} acima da cota ${c.limite_kg}`);
   });
@@ -120,9 +125,16 @@ test('associado e cota', async (t) => {
       assert.equal((await pedir('PUT', `/cotas/${codigo}/2026`, { token: gestorBurica, corpo: { limite_kg: 1 } })).status, 404);
     };
     await tentar();
-    await pedir('POST', '/chaves/filtro-app/off', { base: PAINEL, cabecalhos: { authorization: OPERADOR } });
-    try { await tentar(); } finally {
-      await pedir('POST', '/chaves/filtro-app/on', { base: PAINEL, cabecalhos: { authorization: OPERADOR } });
+    const chave = valor => pedir('POST', `/chaves/filtro-app/${valor}`, { base: PAINEL, cabecalhos: { authorization: OPERADOR } });
+    try {
+      const desligado = await chave('off');
+      assert.equal(desligado.status, 200, 'o painel não desligou o filtro');
+      assert.equal(desligado.dados['filtro-app'], 'off');
+      await tentar();
+    } finally {
+      const ligado = await chave('on');
+      assert.equal(ligado.status, 200, 'o filtro não voltou a ligar');
+      assert.equal(ligado.dados['filtro-app'], 'on');
     }
     assert.equal((await cotaDe(gestor, codigo)).limite_kg, 100);
   });
@@ -164,6 +176,8 @@ test('associado e cota', async (t) => {
     }
     assert.equal((await pedir('PUT', `/cotas/${codigo}/26`, { token: gestor, corpo: { limite_kg: 10 } })).status, 422, 'safra com dois algarismos');
     assert.equal((await pedir('PUT', `/associados/${codigo}`, { token: gestor, corpo: { nome: '' } })).status, 422);
+    assert.equal((await pedir('PUT', `/associados/${codigo}/extra`, { token: gestor, corpo: { nome: 'Trocado por rota errada' } })).status, 404, 'segmento a mais no endereço');
+    assert.equal((await pedir('GET', '/associados', { token: gestor })).dados.associados.find(x => x.codigo === codigo).nome, 'Valido', 'a rota errada alterou o nome');
     assert.equal((await pedir('PUT', '/associados/NAOEXISTE9', { token: gestor, corpo: { nome: 'x' } })).status, 404);
     assert.equal((await pedir('PUT', '/cotas/NAOEXISTE9/2026', { token: gestor, corpo: { limite_kg: 10 } })).status, 404);
     assert.equal((await pedir('PUT', `/cotas/${codigo}/2026`, { token: gestor, corpo: { limite_kg: 1000000000 } })).status, 201, 'o teto vale');
