@@ -9,6 +9,10 @@ const leitor = new Pool({ ...conexao, user: 'app_acesso_leitor', max: 10 });  //
 // Conexao ociosa que cai emite 'error'; sem ouvinte, o processo morre. O proximo pedido tenta de novo e recebe 503.
 leitor.on('error', () => {});
 
+const escritor = new Pool({ ...conexao, user: 'app_acesso_escritor', max: 4 });  // rotas do gestor: a politica por linha vale
+const operador = new Pool({ ...conexao, user: 'app_acesso_operador', max: 2 });  // rotas da porta 8081
+for (const p of [escritor, operador]) p.on('error', () => {});
+
 const scrypt = (senha, sal) => new Promise((ok, falha) => crypto.scrypt(senha, sal, 64, (e, chave) => e ? falha(e) : ok(chave)));
 const SAL_FALSO = Buffer.alloc(16);
 const HASH_FALSO = Buffer.alloc(64);
@@ -32,4 +36,49 @@ async function senhaConfere(usuario, senha) {
   return crypto.timingSafeEqual(calculado, guardado) && Boolean(usuario);
 }
 
-module.exports = { buscarUsuario, cooperativaAtiva, senhaConfere };
+async function guardar(senha) {
+  const sal = crypto.randomBytes(16);
+  return { sal: sal.toString('hex'), hash: (await scrypt(senha, sal)).toString('hex') };
+}
+
+const senhaProvisoria = () => crypto.randomBytes(12).toString('base64url');  // 16 caracteres; aparece uma vez, na resposta
+
+async function listarCooperativas() {
+  return (await leitor.query('SELECT id, nome, ativa FROM cooperativa ORDER BY id')).rows;
+}
+
+// Abre a cooperativa e o primeiro gestor, juntos. Devolve o login e a senha provisoria, ou null se o identificador ja existe.
+async function abrirCooperativa({ id, nome, gestor }) {
+  const login = `${gestor}@${id}`;
+  const provisoria = senhaProvisoria();
+  const { sal, hash } = await guardar(provisoria);
+  const c = await operador.connect();
+  try {
+    await c.query('BEGIN');
+    const nova = await c.query('INSERT INTO cooperativa (id, nome) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, nome]);
+    if (!nova.rowCount) { await c.query('ROLLBACK'); return null; }
+    await c.query("INSERT INTO usuario (login, cooperativa_id, papel, sal, hash, provisoria) VALUES ($1, $2, 'gestor', $3, $4, true)", [login, id, sal, hash]);
+    await c.query('COMMIT');
+    return { login, senha_provisoria: provisoria };
+  } catch (erro) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw erro;
+  } finally { c.release(); }
+}
+
+// Troca a senha de quem chama, com a cooperativa dele na sessao: a politica por linha nao deixa mexer em outra.
+async function trocarSenha(login, tenant, nova) {
+  const { sal, hash } = await guardar(nova);
+  const c = await escritor.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT set_config('app.tenant', $1, true)", [tenant]);
+    await c.query('UPDATE usuario SET sal = $2, hash = $3, provisoria = false WHERE login = $1', [login, sal, hash]);
+    await c.query('COMMIT');
+  } catch (erro) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw erro;
+  } finally { c.release(); }
+}
+
+module.exports = { buscarUsuario, cooperativaAtiva, senhaConfere, listarCooperativas, abrirCooperativa, trocarSenha };

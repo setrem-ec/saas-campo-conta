@@ -112,6 +112,14 @@ Com o sistema no ar, abra `http://localhost:8080`. Cada coluna é uma cooperativ
 
 Papéis: `ana` e `beto` são gestores (cadastram associados e cotas). `carla`, da Alvorada, é balanceira (senha `lab`): consulta e registra entrega, e recebe 403 ao cadastrar. Os tokens fixos `tok-alvorada` e `tok-burica` também só consultam e registram entrega.
 
+**Abrir uma cooperativa nova** (sem editar arquivo e sem recriar o banco), com o segredo de operador, na porta 8081:
+
+```
+curl.exe -u operador:bancada-operador -X POST "http://localhost:8081/cooperativas?id=pioneira&nome=Pioneira&gestor=maria"
+```
+
+A resposta traz o login (`maria@pioneira`) e a **senha provisória, que aparece só essa vez**. Quem entra com ela só consegue trocá-la: `POST /senha` com `atual` e `nova` (10 caracteres ou mais). Depois, o gestor cadastra associados, cotas e (no PR 11) usuários.
+
 Registre uma entrega numa coluna e peça o número dela na outra: a resposta é "não encontrada".
 
 - **A tela não é item de nenhuma Etapa.** O seu PI não perde nota por não ter uma.
