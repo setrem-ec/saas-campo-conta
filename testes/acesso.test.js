@@ -1,0 +1,75 @@
+// Banco de acesso (ADR 019): cooperativas e usuários moram no acesso-db, que só o gateway conecta.
+// A senha só existe como resultado do scrypt, com sal por usuário. O banco diz quem ainda pode, e com que
+// papel, a cada pedido: o token só diz quem é.
+//
+// Como rodar, com o sistema no ar (docker compose up -d --build --wait):
+//   node --test --test-concurrency=1
+// Efeito de cada execução: nenhum. As mudanças feitas direto no banco são desfeitas ao fim de cada teste.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { consultar } = require('./banco');
+
+const GATEWAY = process.env.GATEWAY_URL || 'http://127.0.0.1:8080';
+
+async function pedir(metodo, caminho, { token, corpo } = {}) {
+  const r = await fetch(GATEWAY + caminho, {
+    method: metodo,
+    headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(corpo === undefined ? {} : { 'content-type': 'application/json' }) },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    signal: AbortSignal.timeout(15000),
+  });
+  const texto = await r.text();
+  let dados = null;
+  try { dados = JSON.parse(texto); } catch { /* sem JSON */ }
+  return { status: r.status, dados, texto };
+}
+const entrar = async usuario => (await pedir('POST', '/login', { corpo: { usuario, senha: 'lab' } })).dados.token;
+const sql = comando => consultar('acesso', comando);
+
+test('banco de acesso', async (t) => {
+  await t.test('nenhuma senha fica em texto, e cada usuário tem o seu sal', async () => {
+    assert.equal(await sql("SELECT count(*) FROM usuario WHERE hash = 'lab' OR sal = 'lab' OR hash !~ '^[0-9a-f]{128}$'"), '0');
+    assert.equal(await sql('SELECT count(DISTINCT sal) = count(*) FROM usuario'), 't');
+  });
+
+  await t.test('o token diz quem é, e não o papel', async () => {
+    const token = await entrar('ana');
+    const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'));
+    assert.deepEqual(Object.keys(claims).sort(), ['exp', 'iat', 'iss', 'sub', 'tenant']);
+  });
+
+  await t.test('o papel vale na hora: mudado no banco, o mesmo token passa a poder', async () => {
+    const token = await entrar('carla');
+    const cadastrar = codigo => pedir('POST', '/associados', { token, corpo: { codigo, nome: 'Teste de papel' } });
+    const codigo = 'P' + Date.now().toString(36);
+    assert.equal((await cadastrar(codigo)).status, 403);
+    try {
+      await sql("UPDATE usuario SET papel = 'gestor' WHERE login = 'carla'");
+      assert.equal((await cadastrar(codigo)).status, 201);
+    } finally { await sql("UPDATE usuario SET papel = 'balanceiro' WHERE login = 'carla'"); }
+    assert.equal((await cadastrar('Q' + codigo)).status, 403);
+  });
+
+  await t.test('usuário desativado perde o acesso no pedido seguinte, com o token ainda no prazo', async () => {
+    const token = await entrar('carla');
+    assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
+    try {
+      await sql("UPDATE usuario SET ativo = false WHERE login = 'carla'");
+      assert.equal((await pedir('GET', '/cotas', { token })).status, 403);
+      const r = await pedir('POST', '/login', { corpo: { usuario: 'carla', senha: 'lab' } });
+      assert.equal(r.status, 403, 'senha certa de quem está desativado');
+    } finally { await sql("UPDATE usuario SET ativo = true WHERE login = 'carla'"); }
+    assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
+  });
+
+  await t.test('cooperativa desativada: para todos os usuários e para o token fixo', async () => {
+    const token = await entrar('ana');
+    try {
+      await sql("UPDATE cooperativa SET ativa = false WHERE id = 'alvorada'");
+      assert.equal((await pedir('GET', '/cotas', { token })).status, 403);
+      assert.equal((await pedir('GET', '/cotas', { token: 'tok-alvorada' })).status, 403);
+      assert.equal((await pedir('GET', '/cotas', { token: 'tok-burica' })).status, 200, 'a outra segue');
+    } finally { await sql("UPDATE cooperativa SET ativa = true WHERE id = 'alvorada'"); }
+    assert.equal((await pedir('GET', '/cotas', { token })).status, 200);
+  });
+});
